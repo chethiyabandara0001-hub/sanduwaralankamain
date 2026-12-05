@@ -1,0 +1,165 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'chethiyabandara0001@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidMaterialsList(materials) {
+      return materials is list
+        && materials.size() >= 1
+        && materials.size() <= 3
+        && materials[0] is string
+        && materials.hasOnly(['coconut-husks', 'coconut-coir-fibre', 'coconut-husk-chips']);
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'reference',
+          'fullName',
+          'companyName',
+          'email',
+          'phone',
+          'materials',
+          'quantityNotes',
+          'message',
+          'status',
+          'submittedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'reference',
+          'fullName',
+          'companyName',
+          'email',
+          'phone',
+          'materials',
+          'quantityNotes',
+          'message',
+          'status',
+          'submittedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.reference is string
+        && data.reference.size() >= 6
+        && data.reference.size() <= 32
+        && data.reference.matches('^SL-[0-9]{6}-[0-9]{6}$')
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 120
+        && data.companyName is string
+        && data.companyName.size() <= 140
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.phone is string
+        && data.phone.size() >= 7
+        && data.phone.size() <= 30
+        && data.phone.matches('^[+0-9()\\s\\-]{7,30}$')
+        && isValidMaterialsList(data.materials)
+        && data.quantityNotes is string
+        && data.quantityNotes.size() <= 240
+        && data.message is string
+        && data.message.size() >= 10
+        && data.message.size() <= 2000
+        && data.status is string
+        && data.status in ['new', 'reviewed', 'quoted', 'closed']
+        && data.submittedByUid is string
+        && data.submittedByUid.size() <= 128
+        && data.submittedByUid.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isIdentityConsistentOnCreate(data) {
+      return isVerifiedUser()
+        ? data.submittedByUid == request.auth.uid
+        : (!isSignedIn() && data.submittedByUid == '');
+    }
+
+    function isImmutableFieldsPreserved() {
+      return incoming().reference == existing().reference
+        && incoming().fullName == existing().fullName
+        && incoming().companyName == existing().companyName
+        && incoming().email == existing().email
+        && incoming().phone == existing().phone
+        && incoming().materials == existing().materials
+        && incoming().quantityNotes == existing().quantityNotes
+        && incoming().message == existing().message
+        && incoming().submittedByUid == existing().submittedByUid
+        && incoming().createdAt == existing().createdAt;
+    }
+
+    // Commercial Quotation Inquiries (PII Protected)
+    match /inquiries/{inquiryId} {
+      // Strictly protect PII: only admins or the verified creator may read
+      allow get: if isValidId(inquiryId) && isVerifiedUser() && (
+        existing().submittedByUid == request.auth.uid || isAdmin()
+      );
+
+      // Secure list query enforcer: evaluates resource.data directly
+      allow list: if isVerifiedUser() && (
+        resource.data.submittedByUid == request.auth.uid || isAdmin()
+      );
+
+      // Strictly validated inquiry intake (verified signed-in buyers or guest B2B visitors)
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isIdentityConsistentOnCreate(incoming());
+
+      // Action-based update: validation helper wraps update; verified admins manage status
+      allow update: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && isAdmin()
+        && isImmutableFieldsPreserved()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      // Only verified admins may delete inquiries
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // Read-only trusted admin registry (prevents privilege escalation)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && request.auth.uid == userId;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}

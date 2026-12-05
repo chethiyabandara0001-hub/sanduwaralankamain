@@ -1,8 +1,11 @@
 import {isPlatformBrowser} from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  ElementRef,
   inject,
   OnInit,
   PLATFORM_ID,
@@ -13,17 +16,19 @@ import {ActivatedRoute, RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {BUSINESS_INFO, MATERIALS, MaterialSlug, SITE_IMAGES} from '../data/catalog';
 import {
+  BLUEPRINT_LIMITS,
   buildMailtoUrl,
   buildWhatsAppUrl,
   formatInquiryWhatsAppMessage,
   formatMaterialLabels,
-  generateInquiryReference,
   QuotationValidationErrors,
   resolveMaterialBySlug,
   SubmittedQuotation,
   validateQuotationInquiry,
 } from '../utils/inquiry';
 import {OrganicPhoto} from '../components/organic-photo';
+import {FirebaseClient} from '../services/firebase';
+import {GsapMotion} from '../services/gsap-motion';
 
 @Component({
   selector: 'app-contact-page',
@@ -39,7 +44,7 @@ import {OrganicPhoto} from '../components/organic-photo';
         <div class="grid grid-cols-1 items-start gap-14 lg:grid-cols-12 lg:gap-16">
           <!-- Left Column: Direct Business Communication & Visual -->
           <div class="lg:col-span-5">
-            <div class="flex items-center gap-3">
+            <div data-gsap="hero-item" class="flex items-center gap-3">
               <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
                 Contact & Quotations
               </span>
@@ -48,19 +53,21 @@ import {OrganicPhoto} from '../components/organic-photo';
 
             <h1
               id="contact-page-heading"
+              data-gsap="hero-item"
               class="mt-4 text-[clamp(2.1rem,3.6vw,3.1rem)] font-extrabold leading-[1.1] tracking-[-0.025em] text-[#102C3F]"
             >
               Request a Quotation or
               <span class="text-[#16864A]">Speak With Our Team.</span>
             </h1>
 
-            <p class="mt-5 text-base leading-relaxed text-[#29526D]">
-              Tell us which coconut raw materials your business needs. We will follow up directly
-              with availability, quantity options, pricing, and delivery arrangements.
+            <p data-gsap="hero-item" class="mt-5 text-base leading-relaxed text-[#29526D]">
+              Tell us which coconut raw materials your business needs. Every inquiry is stored
+              securely for our supply team to review availability, quantities, pricing, and
+              delivery arrangements.
             </p>
 
             <!-- Direct Contact Details -->
-            <div class="mt-10 space-y-5 border-y border-[#102C3F]/10 py-8">
+            <div data-gsap="hero-item" class="mt-10 space-y-5 border-y border-[#102C3F]/10 py-8">
               <div>
                 <p class="text-xs font-bold tracking-[0.1em] text-[#4A687C] uppercase">Email</p>
                 <a
@@ -98,24 +105,25 @@ import {OrganicPhoto} from '../components/organic-photo';
               </div>
             </div>
 
-            <div class="mt-10 hidden lg:block">
+            <div data-gsap="hero-media" class="mt-10 hidden lg:block">
               <app-organic-photo
                 [src]="images.heroHusks"
                 alt="Freshly collected Sri Lankan coconut husks at an outdoor agricultural collection site"
                 containerClass="organic-shape-husks aspect-[16/10] w-full"
+                [eager]="true"
               />
             </div>
           </div>
 
-          <!-- Right Column: Open Editorial Quotation Form (No Boxed Card Shell) -->
+          <!-- Right Column: Open Editorial Quotation Form -->
           <div class="lg:col-span-7 lg:border-l lg:border-[#102C3F]/10 lg:pl-14">
             @if (submittedQuotation(); as summary) {
               <!-- Confirmed Submission State -->
               <div role="status" aria-live="polite" class="py-4">
                 <div class="inline-flex items-center gap-2.5 text-[#16864A]">
-                  <mat-icon class="!h-7 !w-7 !text-[28px]" aria-hidden="true">check_circle</mat-icon>
+                  <mat-icon class="!h-7 !w-7 !text-[28px] !text-[#16864A]" aria-hidden="true">check_circle</mat-icon>
                   <span class="text-sm font-bold tracking-[0.08em] uppercase">
-                    Quotation Request Prepared
+                    Quotation Request Saved
                   </span>
                 </div>
 
@@ -124,10 +132,10 @@ import {OrganicPhoto} from '../components/organic-photo';
                 </h2>
 
                 <p class="mt-3 text-base leading-relaxed text-[#29526D]">
-                  Your inquiry details have been recorded under reference
+                  Your inquiry has been saved to Sanduwara Lanka under reference
                   <strong class="font-bold text-[#102C3F] tabular-nums">{{ summary.reference }}</strong>.
-                  To reach our team immediately with your formatted request, continue via WhatsApp
-                  or email below.
+                  You can also reach our team directly right away via WhatsApp or email with your
+                  formatted summary below.
                 </p>
 
                 <dl
@@ -187,7 +195,7 @@ import {OrganicPhoto} from '../components/organic-photo';
                   </a>
                 </div>
 
-                <div class="mt-8">
+                <div class="mt-8 flex flex-wrap items-center gap-6">
                   <button
                     type="button"
                     (click)="resetForm()"
@@ -195,6 +203,15 @@ import {OrganicPhoto} from '../components/organic-photo';
                   >
                     <span>Submit another quotation inquiry</span>
                   </button>
+
+                  @if (firebase.user()) {
+                    <a
+                      routerLink="/inquiries"
+                      class="inline-flex min-h-[42px] items-center gap-1.5 text-sm font-semibold text-[#16864A] underline underline-offset-4 transition-colors hover:text-[#116D3B]"
+                    >
+                      <span>View inquiry status in portal</span>
+                    </a>
+                  }
                 </div>
               </div>
             } @else {
@@ -206,13 +223,29 @@ import {OrganicPhoto} from '../components/organic-photo';
                 aria-label="Quotation inquiry form"
                 class="space-y-8"
               >
-                <div>
-                  <h2 class="text-2xl font-bold tracking-[-0.02em] text-[#102C3F]">
-                    Quotation Inquiry Form
-                  </h2>
-                  <p class="mt-1.5 text-sm text-[#4A687C]">
-                    Fields marked with <span class="font-semibold text-[#16864A]">*</span> are required.
-                  </p>
+                <div class="flex flex-wrap items-baseline justify-between gap-4">
+                  <div>
+                    <h2 class="text-2xl font-bold tracking-[-0.02em] text-[#102C3F]">
+                      Quotation Inquiry Form
+                    </h2>
+                    <p class="mt-1.5 text-sm text-[#4A687C]">
+                      Fields marked with <span class="font-semibold text-[#16864A]">*</span> are required.
+                    </p>
+                  </div>
+
+                  @if (firebase.user(); as currentUser) {
+                    <p class="text-xs font-medium text-[#29526D]">
+                      Signed in as <span class="font-semibold text-[#102C3F]">{{ currentUser.email }}</span>
+                    </p>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="signInToTrack()"
+                      class="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#16864A] underline underline-offset-4 transition-colors hover:text-[#116D3B]"
+                    >
+                      <span>Sign in with Google to track inquiries</span>
+                    </button>
+                  }
                 </div>
 
                 @if (hasErrors()) {
@@ -220,8 +253,18 @@ import {OrganicPhoto} from '../components/organic-photo';
                     role="alert"
                     class="flex items-start gap-3 border-y border-red-700/25 bg-red-50/80 px-4 py-3.5 text-sm text-red-900"
                   >
-                    <mat-icon class="mt-0.5 !h-5 !w-5 !text-[20px] text-red-700 shrink-0" aria-hidden="true">error_outline</mat-icon>
+                    <mat-icon class="mt-0.5 !h-5 !w-5 !text-[20px] !text-red-700 shrink-0" aria-hidden="true">error_outline</mat-icon>
                     <span>Please review the highlighted fields below before submitting your quotation request.</span>
+                  </div>
+                }
+
+                @if (submitError(); as cloudErr) {
+                  <div
+                    role="alert"
+                    class="flex items-start gap-3 border-y border-red-700/25 bg-red-50/80 px-4 py-3.5 text-sm text-red-900"
+                  >
+                    <mat-icon class="mt-0.5 !h-5 !w-5 !text-[20px] !text-red-700 shrink-0" aria-hidden="true">warning_amber</mat-icon>
+                    <span>{{ cloudErr }}</span>
                   </div>
                 }
 
@@ -273,6 +316,7 @@ import {OrganicPhoto} from '../components/organic-photo';
                       id="fullName"
                       type="text"
                       formControlName="fullName"
+                      [attr.maxlength]="limits.fullNameMax"
                       autocomplete="name"
                       placeholder="Your full name"
                       [attr.aria-invalid]="validationErrors().fullName ? 'true' : null"
@@ -291,10 +335,14 @@ import {OrganicPhoto} from '../components/organic-photo';
                       id="companyName"
                       type="text"
                       formControlName="companyName"
+                      [attr.maxlength]="limits.companyNameMax"
                       autocomplete="organization"
                       placeholder="Optional business name"
                       class="mt-2 block w-full border-b border-[#102C3F]/25 bg-transparent px-1 py-3 text-[15px] text-[#102C3F] placeholder:text-[#4A687C]/70 focus:border-[#16864A] focus:outline-none"
                     />
+                    @if (validationErrors().companyName; as err) {
+                      <p class="mt-1.5 text-sm font-medium text-red-700">{{ err }}</p>
+                    }
                   </div>
                 </div>
 
@@ -308,6 +356,7 @@ import {OrganicPhoto} from '../components/organic-photo';
                       id="email"
                       type="email"
                       formControlName="email"
+                      [attr.maxlength]="limits.emailMax"
                       autocomplete="email"
                       placeholder="name@company.com"
                       [attr.aria-invalid]="validationErrors().email ? 'true' : null"
@@ -326,6 +375,7 @@ import {OrganicPhoto} from '../components/organic-photo';
                       id="phone"
                       type="tel"
                       formControlName="phone"
+                      [attr.maxlength]="limits.phoneMax"
                       autocomplete="tel"
                       placeholder="+94 7X XXX XXXX"
                       [attr.aria-invalid]="validationErrors().phone ? 'true' : null"
@@ -346,6 +396,7 @@ import {OrganicPhoto} from '../components/organic-photo';
                     id="quantityNotes"
                     type="text"
                     formControlName="quantityNotes"
+                    [attr.maxlength]="limits.quantityNotesMax"
                     placeholder="e.g., Approximate order size, one-time or recurring supply, delivery area"
                     class="mt-2 block w-full border-b border-[#102C3F]/25 bg-transparent px-1 py-3 text-[15px] text-[#102C3F] placeholder:text-[#4A687C]/70 focus:border-[#16864A] focus:outline-none"
                   />
@@ -360,6 +411,7 @@ import {OrganicPhoto} from '../components/organic-photo';
                     id="message"
                     rows="4"
                     formControlName="message"
+                    [attr.maxlength]="limits.messageMax"
                     placeholder="Share your intended application, preferred timeline, or questions about seasonal availability."
                     [attr.aria-invalid]="validationErrors().message ? 'true' : null"
                     class="mt-2 block w-full border-b border-[#102C3F]/25 bg-transparent px-1 py-3 text-[15px] leading-relaxed text-[#102C3F] placeholder:text-[#4A687C]/70 focus:border-[#16864A] focus:outline-none"
@@ -372,10 +424,15 @@ import {OrganicPhoto} from '../components/organic-photo';
                 <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
                   <button
                     type="submit"
-                    class="inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#16864A] px-8 py-3 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-[#116D3B] whitespace-nowrap"
+                    [disabled]="isSubmitting()"
+                    class="inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#16864A] px-8 py-3 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-[#116D3B] disabled:cursor-not-allowed disabled:opacity-65 whitespace-nowrap"
                   >
-                    <span>Request a Quotation</span>
-                    <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+                    @if (isSubmitting()) {
+                      <span>Saving Quotation Request...</span>
+                    } @else {
+                      <span>Request a Quotation</span>
+                      <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+                    }
                   </button>
 
                   <p class="text-xs text-[#4A687C]">
@@ -396,10 +453,15 @@ import {OrganicPhoto} from '../components/organic-photo';
 export class ContactPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly gsapMotion = inject(GsapMotion);
+  protected readonly firebase = inject(FirebaseClient);
 
   protected readonly business = BUSINESS_INFO;
   protected readonly materials = MATERIALS;
   protected readonly images = SITE_IMAGES;
+  protected readonly limits = BLUEPRINT_LIMITS;
 
   protected readonly directWhatsAppHref = buildWhatsAppUrl(
     BUSINESS_INFO.phoneE164,
@@ -408,6 +470,8 @@ export class ContactPage implements OnInit {
 
   protected readonly selectedMaterials = signal<MaterialSlug[]>([]);
   protected readonly validationErrors = signal<QuotationValidationErrors>({});
+  protected readonly submitError = signal<string | null>(null);
+  protected readonly isSubmitting = signal<boolean>(false);
   protected readonly submittedQuotation = signal<SubmittedQuotation | null>(null);
 
   protected readonly inquiryForm = new FormGroup({
@@ -444,6 +508,12 @@ export class ContactPage implements OnInit {
     return summary ? buildMailtoUrl(summary) : `mailto:${BUSINESS_INFO.email}`;
   });
 
+  constructor() {
+    afterNextRender(() => {
+      this.gsapMotion.animatePage(this.host.nativeElement, this.destroyRef);
+    });
+  }
+
   ngOnInit(): void {
     const preselectedParam = this.route.snapshot.queryParamMap.get('product');
     const resolved = resolveMaterialBySlug(preselectedParam);
@@ -469,7 +539,28 @@ export class ContactPage implements OnInit {
     }
   }
 
-  protected onSubmit(): void {
+  protected async signInToTrack(): Promise<void> {
+    this.submitError.set(null);
+    try {
+      const user = await this.firebase.signInWithGoogle();
+      if (user) {
+        if (user.displayName && !this.inquiryForm.controls.fullName.value) {
+          this.inquiryForm.controls.fullName.setValue(user.displayName);
+        }
+        if (user.email && !this.inquiryForm.controls.email.value) {
+          this.inquiryForm.controls.email.setValue(user.email);
+        }
+      }
+    } catch {
+      this.submitError.set('Google sign-in was cancelled or unavailable. You can still submit your quotation inquiry directly.');
+    }
+  }
+
+  protected async onSubmit(): Promise<void> {
+    if (this.isSubmitting()) {
+      return;
+    }
+
     const raw = this.inquiryForm.getRawValue();
     const payload = {
       fullName: raw.fullName,
@@ -488,14 +579,28 @@ export class ContactPage implements OnInit {
     }
 
     this.validationErrors.set({});
-    const now = new Date();
-    this.submittedQuotation.set({
-      ...payload,
-      reference: generateInquiryReference(now),
-      submittedAtIso: now.toISOString(),
-    });
-    if (isPlatformBrowser(this.platformId)) {
-      window.scrollTo({top: 0, behavior: 'smooth'});
+    this.submitError.set(null);
+    this.isSubmitting.set(true);
+
+    try {
+      const saved = await this.firebase.submitQuotationInquiry(payload);
+      this.submittedQuotation.set(saved);
+      if (isPlatformBrowser(this.platformId)) {
+        window.scrollTo({top: 0, behavior: 'smooth'});
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (message.includes('Quota exceeded')) {
+        this.submitError.set(
+          'Daily database quota reached. Please reach our team directly on WhatsApp or email while quota resets.',
+        );
+      } else {
+        this.submitError.set(
+          'We could not save your inquiry online right now. Please try again or contact us directly via WhatsApp.',
+        );
+      }
+    } finally {
+      this.isSubmitting.set(false);
     }
   }
 
@@ -503,6 +608,7 @@ export class ContactPage implements OnInit {
     this.inquiryForm.reset();
     this.selectedMaterials.set([]);
     this.validationErrors.set({});
+    this.submitError.set(null);
     this.submittedQuotation.set(null);
   }
 }

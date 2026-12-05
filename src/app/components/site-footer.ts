@@ -15,7 +15,7 @@ import {buildWhatsAppUrl} from '../utils/inquiry';
         <div class="grid grid-cols-1 gap-12 md:grid-cols-12 lg:gap-10">
           <div class="md:col-span-4 lg:col-span-4">
             <a routerLink="/" aria-label="Sanduwara Lanka Home" class="inline-flex">
-              <app-brand-mark [showTagline]="true" />
+              <app-brand-mark [showTagline]="true" size="lg" />
             </a>
             <p class="mt-5 max-w-xs text-[15px] leading-relaxed text-[#29526D]">
               Collecting and preparing coconut husks from Sri Lanka’s coconut-growing regions to
@@ -40,6 +40,9 @@ import {buildWhatsAppUrl} from '../utils/inquiry';
               </li>
               <li>
                 <a routerLink="/contact" class="transition-colors hover:text-[#16864A]">Contact</a>
+              </li>
+              <li>
+                <a routerLink="/inquiries" class="transition-colors hover:text-[#16864A]">Inquiries Portal</a>
               </li>
             </ul>
           </div>

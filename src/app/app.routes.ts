@@ -27,6 +27,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/contact').then((m) => m.ContactPage),
   },
   {
+    path: 'inquiries',
+    title: 'Inquiries Portal — Sanduwara Lanka',
+    loadComponent: () => import('./pages/inquiries').then((m) => m.InquiriesPage),
+  },
+  {
     path: 'privacy-policy',
     title: 'Privacy Policy — Sanduwara Lanka',
     data: {legalType: 'privacy'},

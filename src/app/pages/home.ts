@@ -1,4 +1,11 @@
-import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {
@@ -11,6 +18,7 @@ import {
 import {OrganicPhoto} from '../components/organic-photo';
 import {ContactCtaBanner} from '../components/contact-cta-banner';
 import {LineIcon} from '../components/line-icon';
+import {GsapMotion} from '../services/gsap-motion';
 
 @Component({
   selector: 'app-home-page',
@@ -28,7 +36,7 @@ import {LineIcon} from '../components/line-icon';
           <div
             class="flex flex-col justify-center px-6 pb-10 pt-12 sm:px-10 lg:col-span-6 lg:py-20 lg:pl-16 lg:pr-12 xl:pl-24"
           >
-            <div class="flex items-center gap-3">
+            <div data-gsap="hero-item" class="flex items-center gap-3">
               <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
                 Sri Lankan Coconut Raw Materials
               </span>
@@ -37,19 +45,20 @@ import {LineIcon} from '../components/line-icon';
 
             <h1
               id="hero-headline"
+              data-gsap="hero-item"
               class="mt-5 max-w-xl text-[clamp(2.35rem,4.1vw,3.75rem)] font-extrabold leading-[1.08] tracking-[-0.028em] text-[#102C3F]"
             >
               From Coconut Husks to
               <span class="text-[#16864A]">Valuable Natural Materials.</span>
             </h1>
 
-            <p class="mt-6 max-w-lg text-base leading-relaxed text-[#29526D] sm:text-[17px]">
+            <p data-gsap="hero-item" class="mt-6 max-w-lg text-base leading-relaxed text-[#29526D] sm:text-[17px]">
               We collect and process coconut husks from Sri Lanka’s coconut-growing regions,
               supplying quality coconut coir fibre, husks, and husk chips to businesses across the
               island and beyond.
             </p>
 
-            <div class="mt-9 flex flex-wrap items-center gap-4">
+            <div data-gsap="hero-item" class="mt-9 flex flex-wrap items-center gap-4">
               <a
                 routerLink="/contact"
                 class="inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#16864A] px-7 py-3 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-[#116D3B] whitespace-nowrap"
@@ -69,7 +78,7 @@ import {LineIcon} from '../components/line-icon';
 
           <!-- Right Organic Masked Agricultural Photography -->
           <div class="relative px-6 pb-12 lg:col-span-6 lg:px-0 lg:pb-0">
-            <div class="relative h-[320px] sm:h-[420px] lg:h-full lg:min-h-[580px]">
+            <div data-gsap="hero-media" class="relative h-[320px] sm:h-[420px] lg:h-full lg:min-h-[580px]">
               <div
                 class="pointer-events-none absolute -left-6 bottom-6 hidden h-4/5 w-4/5 rounded-[45%_0_0_55%/55%_0_0_45%] bg-[#EAF4E9] lg:block"
                 aria-hidden="true"
@@ -90,10 +99,11 @@ import {LineIcon} from '../components/line-icon';
       <div class="w-full border-y border-[#102C3F]/8 bg-white">
         <div class="mx-auto max-w-7xl px-6 py-7 lg:px-10">
           <ul
+            data-gsap="stagger-group"
             class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#102C3F]/10"
           >
             @for (pillar of whyChooseUs; track pillar.id) {
-              <li class="flex items-center gap-3.5 lg:justify-center lg:px-6">
+              <li data-gsap="stagger-item" class="flex items-center gap-3.5 lg:justify-center lg:px-6">
                 <app-line-icon [name]="pillar.id" [size]="26" />
                 <span class="text-[15px] font-semibold text-[#102C3F]">
                   {{ pillar.shortLabel }}
@@ -108,7 +118,7 @@ import {LineIcon} from '../components/line-icon';
     <!-- 2. Our Materials Section (Asymmetrical Editorial Showcase — Zero Cards) -->
     <section aria-labelledby="materials-heading" class="w-full bg-white py-20 lg:py-28">
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="mx-auto max-w-2xl text-center">
+        <div data-gsap="reveal" class="mx-auto max-w-2xl text-center">
           <div class="inline-flex items-center gap-3">
             <span class="h-px w-8 bg-[#16864A]/45" aria-hidden="true"></span>
             <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
@@ -135,7 +145,7 @@ import {LineIcon} from '../components/line-icon';
         <article
           class="mt-16 grid grid-cols-1 items-center gap-10 lg:mt-20 lg:grid-cols-12 lg:gap-16"
         >
-          <div class="lg:col-span-7">
+          <div data-gsap="photo" class="lg:col-span-7">
             <div class="relative">
               <div
                 class="pointer-events-none absolute -bottom-4 -left-4 hidden h-full w-full rounded-[5.5rem_2.25rem_6.5rem_2.25rem] bg-[#EAF4E9] lg:block"
@@ -150,7 +160,7 @@ import {LineIcon} from '../components/line-icon';
             </div>
           </div>
 
-          <div class="lg:col-span-5">
+          <div data-gsap="reveal" class="lg:col-span-5">
             <span class="font-[var(--font-display)] text-sm font-bold tracking-[0.12em] text-[#16864A] tabular-nums">
               {{ husks.index }}
             </span>
@@ -186,7 +196,7 @@ import {LineIcon} from '../components/line-icon';
         >
           <!-- Product 2: Wider 7-Col Coir Fibre -->
           <article class="lg:col-span-7">
-            <div class="relative">
+            <div data-gsap="photo" class="relative">
               <div
                 class="pointer-events-none absolute -bottom-3 -right-3 hidden h-full w-full rounded-[2.25rem_6rem_2.75rem_5.5rem] bg-[#DDF3FA]/75 lg:block"
                 aria-hidden="true"
@@ -199,7 +209,7 @@ import {LineIcon} from '../components/line-icon';
               />
             </div>
 
-            <div class="mt-8 max-w-lg">
+            <div data-gsap="reveal" class="mt-8 max-w-lg">
               <span class="font-[var(--font-display)] text-sm font-bold tracking-[0.12em] text-[#16864A] tabular-nums">
                 {{ coir.index }}
               </span>
@@ -229,7 +239,7 @@ import {LineIcon} from '../components/line-icon';
 
           <!-- Product 3: Offset 5-Col Husk Chips -->
           <article class="lg:col-span-5 lg:mt-20">
-            <div class="relative">
+            <div data-gsap="photo" class="relative">
               <div
                 class="pointer-events-none absolute -bottom-3 -left-3 hidden h-full w-full rounded-[5rem_2.5rem_2.5rem_6rem] bg-[#EAF4E9] lg:block"
                 aria-hidden="true"
@@ -242,7 +252,7 @@ import {LineIcon} from '../components/line-icon';
               />
             </div>
 
-            <div class="mt-8">
+            <div data-gsap="reveal" class="mt-8">
               <span class="font-[var(--font-display)] text-sm font-bold tracking-[0.12em] text-[#16864A] tabular-nums">
                 {{ chips.index }}
               </span>
@@ -287,7 +297,7 @@ import {LineIcon} from '../components/line-icon';
 
       <div class="sky-band-gradient w-full py-16 lg:py-24">
         <div class="mx-auto max-w-7xl px-6 lg:px-10">
-          <div class="mx-auto max-w-2xl text-center">
+          <div data-gsap="reveal" class="mx-auto max-w-2xl text-center">
             <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
               Why Choose Us
             </span>
@@ -304,10 +314,11 @@ import {LineIcon} from '../components/line-icon';
           </div>
 
           <div
+            data-gsap="stagger-group"
             class="mt-16 grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#102C3F]/12"
           >
             @for (item of whyChooseUs; track item.id) {
-              <div class="flex flex-col items-start lg:px-8 first:lg:pl-0 last:lg:pr-0">
+              <div data-gsap="stagger-item" class="flex flex-col items-start lg:px-8 first:lg:pl-0 last:lg:pr-0">
                 <app-line-icon [name]="item.id" [size]="34" />
                 <h3 class="mt-5 text-lg font-bold text-[#102C3F]">
                   {{ item.title }}
@@ -335,7 +346,7 @@ import {LineIcon} from '../components/line-icon';
     <!-- 4. Our Process Section (Horizontal 3-Step Flow + Documentary Photography) -->
     <section aria-labelledby="process-heading" class="w-full bg-white py-20 lg:py-28">
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="mx-auto max-w-2xl text-center">
+        <div data-gsap="reveal" class="mx-auto max-w-2xl text-center">
           <div class="inline-flex items-center gap-3">
             <span class="h-px w-8 bg-[#16864A]/45" aria-hidden="true"></span>
             <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
@@ -352,10 +363,11 @@ import {LineIcon} from '../components/line-icon';
         </div>
 
         <ol
+          data-gsap="stagger-group"
           class="relative mt-16 grid grid-cols-1 gap-12 border-l-2 border-[#DDF3FA] pl-7 lg:mt-20 lg:grid-cols-3 lg:gap-12 lg:border-l-0 lg:pl-0"
         >
           @for (step of processSteps; track step.stepNumber; let isLast = $last) {
-            <li class="relative flex flex-col">
+            <li data-gsap="stagger-item" class="relative flex flex-col">
               <!-- Mobile vertical timeline indicator -->
               <span
                 class="absolute -left-[35px] top-3 h-3.5 w-3.5 rounded-full border-2 border-[#16864A] bg-white lg:hidden"
@@ -432,7 +444,7 @@ import {LineIcon} from '../components/line-icon';
     >
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
         <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
-          <div class="lg:col-span-5">
+          <div data-gsap="photo" class="lg:col-span-5">
             <app-organic-photo
               [src]="images.preparationYard"
               alt="Natural coconut coir fibre preparation and drying in warm Sri Lankan daylight"
@@ -441,7 +453,7 @@ import {LineIcon} from '../components/line-icon';
             />
           </div>
 
-          <div class="lg:col-span-7">
+          <div data-gsap="reveal" class="lg:col-span-7">
             <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
               Resource Utilization
             </span>
@@ -509,9 +521,19 @@ import {LineIcon} from '../components/line-icon';
   `,
 })
 export class HomePage {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly gsapMotion = inject(GsapMotion);
+
   protected readonly images = SITE_IMAGES;
   protected readonly materials = MATERIALS;
   protected readonly whyChooseUs = WHY_CHOOSE_US;
   protected readonly processSteps = PROCESS_STEPS;
   protected readonly sustainabilitySequence = SUSTAINABILITY_SEQUENCE;
+
+  constructor() {
+    afterNextRender(() => {
+      this.gsapMotion.animatePage(this.host.nativeElement, this.destroyRef);
+    });
+  }
 }

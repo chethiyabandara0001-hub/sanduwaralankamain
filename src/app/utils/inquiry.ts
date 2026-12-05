@@ -1,5 +1,35 @@
 import {BUSINESS_INFO, MATERIALS, MaterialItem, MaterialSlug} from '../data/catalog';
 
+export type InquiryStatus = 'new' | 'reviewed' | 'quoted' | 'closed';
+
+/**
+ * Synchronized verbatim with firebase-blueprint.json entity QuotationInquiry
+ */
+export const BLUEPRINT_LIMITS = {
+  referenceMin: 6,
+  referenceMax: 32,
+  fullNameMin: 2,
+  fullNameMax: 120,
+  companyNameMax: 140,
+  emailMin: 5,
+  emailMax: 160,
+  phoneMin: 7,
+  phoneMax: 30,
+  quantityNotesMax: 240,
+  messageMin: 10,
+  messageMax: 2000,
+  materialsMin: 1,
+  materialsMax: 3,
+  uidMax: 128,
+} as const;
+
+export const BLUEPRINT_PATTERNS = {
+  reference: /^SL-[0-9]{6}-[0-9]{6}$/,
+  email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
+  phone: /^[+0-9()\s-]{7,30}$/,
+  uid: /^[a-zA-Z0-9_-]*$/,
+} as const;
+
 export interface QuotationInquiryInput {
   fullName: string;
   companyName: string;
@@ -12,9 +42,11 @@ export interface QuotationInquiryInput {
 
 export interface QuotationValidationErrors {
   fullName?: string;
+  companyName?: string;
   email?: string;
   phone?: string;
   materials?: string;
+  quantityNotes?: string;
   message?: string;
 }
 
@@ -26,9 +58,10 @@ export interface QuotationValidationResult {
 export interface SubmittedQuotation extends QuotationInquiryInput {
   reference: string;
   submittedAtIso: string;
+  status: InquiryStatus;
+  persistedToCloud: boolean;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_DIGIT_PATTERN = /\d/g;
 
 export function resolveMaterialBySlug(slug: string | null | undefined): MaterialItem | null {
@@ -39,19 +72,54 @@ export function resolveMaterialBySlug(slug: string | null | undefined): Material
   return MATERIALS.find((item) => item.slug === normalized) ?? null;
 }
 
+export function sanitizeInquiryInput(input: QuotationInquiryInput): QuotationInquiryInput {
+  const validSlugs = new Set<MaterialSlug>(MATERIALS.map((m) => m.slug));
+  const uniqueMaterials: MaterialSlug[] = [];
+  for (const slug of input.materials ?? []) {
+    if (validSlugs.has(slug) && !uniqueMaterials.includes(slug)) {
+      uniqueMaterials.push(slug);
+    }
+    if (uniqueMaterials.length >= BLUEPRINT_LIMITS.materialsMax) {
+      break;
+    }
+  }
+
+  return {
+    fullName: (input.fullName ?? '').trim().slice(0, BLUEPRINT_LIMITS.fullNameMax),
+    companyName: (input.companyName ?? '').trim().slice(0, BLUEPRINT_LIMITS.companyNameMax),
+    email: (input.email ?? '').trim().slice(0, BLUEPRINT_LIMITS.emailMax),
+    phone: (input.phone ?? '').trim().slice(0, BLUEPRINT_LIMITS.phoneMax),
+    materials: uniqueMaterials,
+    quantityNotes: (input.quantityNotes ?? '').trim().slice(0, BLUEPRINT_LIMITS.quantityNotesMax),
+    message: (input.message ?? '').trim().slice(0, BLUEPRINT_LIMITS.messageMax),
+  };
+}
+
 export function validateQuotationInquiry(
   input: QuotationInquiryInput,
 ): QuotationValidationResult {
   const errors: QuotationValidationErrors = {};
 
-  if (!input.fullName || input.fullName.trim().length < 2) {
+  const fullName = (input.fullName ?? '').trim();
+  if (fullName.length < BLUEPRINT_LIMITS.fullNameMin) {
     errors.fullName = 'Please enter your full name.';
+  } else if (fullName.length > BLUEPRINT_LIMITS.fullNameMax) {
+    errors.fullName = `Full name must be at most ${BLUEPRINT_LIMITS.fullNameMax} characters.`;
+  }
+
+  const companyName = (input.companyName ?? '').trim();
+  if (companyName.length > BLUEPRINT_LIMITS.companyNameMax) {
+    errors.companyName = `Business name must be at most ${BLUEPRINT_LIMITS.companyNameMax} characters.`;
   }
 
   const trimmedEmail = (input.email ?? '').trim();
   if (!trimmedEmail) {
     errors.email = 'Please provide a business or personal email address.';
-  } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+  } else if (
+    trimmedEmail.length < BLUEPRINT_LIMITS.emailMin ||
+    trimmedEmail.length > BLUEPRINT_LIMITS.emailMax ||
+    !BLUEPRINT_PATTERNS.email.test(trimmedEmail)
+  ) {
     errors.email = 'Please enter a valid email address.';
   }
 
@@ -60,18 +128,33 @@ export function validateQuotationInquiry(
   const digitCount = digitMatches ? digitMatches.length : 0;
   if (!trimmedPhone) {
     errors.phone = 'Please provide a phone or WhatsApp number.';
-  } else if (digitCount < 7 || digitCount > 15) {
+  } else if (
+    !BLUEPRINT_PATTERNS.phone.test(trimmedPhone) ||
+    digitCount < 7 ||
+    digitCount > 15
+  ) {
     errors.phone = 'Please enter a valid phone number (7 to 15 digits).';
   }
 
   const validSlugs = new Set<string>(MATERIALS.map((m) => m.slug));
   const selectedValid = (input.materials ?? []).filter((slug) => validSlugs.has(slug));
-  if (selectedValid.length === 0) {
+  if (
+    selectedValid.length < BLUEPRINT_LIMITS.materialsMin ||
+    selectedValid.length > BLUEPRINT_LIMITS.materialsMax
+  ) {
     errors.materials = 'Please select at least one coconut raw material.';
   }
 
-  if (!input.message || input.message.trim().length < 10) {
+  const quantityNotes = (input.quantityNotes ?? '').trim();
+  if (quantityNotes.length > BLUEPRINT_LIMITS.quantityNotesMax) {
+    errors.quantityNotes = `Quantity notes must be at most ${BLUEPRINT_LIMITS.quantityNotesMax} characters.`;
+  }
+
+  const message = (input.message ?? '').trim();
+  if (message.length < BLUEPRINT_LIMITS.messageMin) {
     errors.message = 'Please share a brief overview of your requirements (at least 10 characters).';
+  } else if (message.length > BLUEPRINT_LIMITS.messageMax) {
+    errors.message = `Inquiry details must be at most ${BLUEPRINT_LIMITS.messageMax} characters.`;
   }
 
   return {

@@ -1,10 +1,20 @@
-import {ChangeDetectionStrategy, Component, computed, signal} from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {BUSINESS_INFO, MATERIALS, MaterialSlug, SITE_IMAGES} from '../data/catalog';
 import {buildWhatsAppUrl} from '../utils/inquiry';
 import {OrganicPhoto} from '../components/organic-photo';
 import {ContactCtaBanner} from '../components/contact-cta-banner';
+import {GsapMotion} from '../services/gsap-motion';
 
 type ProductFilter = 'all' | MaterialSlug;
 
@@ -20,7 +30,7 @@ type ProductFilter = 'all' | MaterialSlug;
     >
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
         <div class="max-w-3xl">
-          <div class="flex items-center gap-3">
+          <div data-gsap="hero-item" class="flex items-center gap-3">
             <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
               Our Materials
             </span>
@@ -29,13 +39,14 @@ type ProductFilter = 'all' | MaterialSlug;
 
           <h1
             id="products-hero-heading"
+            data-gsap="hero-item"
             class="mt-4 text-[clamp(2.15rem,3.8vw,3.4rem)] font-extrabold leading-[1.1] tracking-[-0.028em] text-[#102C3F]"
           >
             Natural Coconut Raw Materials for
             <span class="text-[#16864A]">Commercial Supply.</span>
           </h1>
 
-          <p class="mt-5 max-w-2xl text-base leading-relaxed text-[#29526D] sm:text-lg">
+          <p data-gsap="hero-item" class="mt-5 max-w-2xl text-base leading-relaxed text-[#29526D] sm:text-lg">
             We collect coconut husks from Sri Lanka’s coconut-growing regions and supply coconut
             husks, coconut coir fibre, and coconut husk chips to agricultural operators,
             manufacturers, and commercial buyers.
@@ -79,6 +90,7 @@ type ProductFilter = 'all' | MaterialSlug;
             <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
               <!-- Image Column -->
               <div
+                data-gsap="photo"
                 class="lg:col-span-6"
                 [class.lg:order-2]="i % 2 === 1"
               >
@@ -94,6 +106,7 @@ type ProductFilter = 'all' | MaterialSlug;
 
               <!-- Editorial Copy Column -->
               <div
+                data-gsap="reveal"
                 class="lg:col-span-6"
                 [class.lg:order-1]="i % 2 === 1"
               >
@@ -198,8 +211,18 @@ type ProductFilter = 'all' | MaterialSlug;
   `,
 })
 export class ProductsPage {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly gsapMotion = inject(GsapMotion);
+
   protected readonly images = SITE_IMAGES;
   protected readonly activeFilter = signal<ProductFilter>('all');
+
+  constructor() {
+    afterNextRender(() => {
+      this.gsapMotion.animatePage(this.host.nativeElement, this.destroyRef);
+    });
+  }
 
   protected readonly filterTabs: {label: string; value: ProductFilter}[] = [
     {label: 'All Materials', value: 'all'},

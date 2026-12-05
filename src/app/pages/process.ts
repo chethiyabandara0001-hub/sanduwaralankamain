@@ -1,9 +1,17 @@
-import {ChangeDetectionStrategy, Component} from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {PROCESS_STEPS, SITE_IMAGES} from '../data/catalog';
 import {OrganicPhoto} from '../components/organic-photo';
 import {ContactCtaBanner} from '../components/contact-cta-banner';
+import {GsapMotion} from '../services/gsap-motion';
 
 @Component({
   selector: 'app-process-page',
@@ -17,7 +25,7 @@ import {ContactCtaBanner} from '../components/contact-cta-banner';
     >
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
         <div class="max-w-3xl">
-          <div class="flex items-center gap-3">
+          <div data-gsap="hero-item" class="flex items-center gap-3">
             <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
               Our Process
             </span>
@@ -26,13 +34,14 @@ import {ContactCtaBanner} from '../components/contact-cta-banner';
 
           <h1
             id="process-hero-heading"
+            data-gsap="hero-item"
             class="mt-4 text-[clamp(2.15rem,3.8vw,3.4rem)] font-extrabold leading-[1.1] tracking-[-0.028em] text-[#102C3F]"
           >
             From Coconut Plantation to
             <span class="text-[#16864A]">Your Business.</span>
           </h1>
 
-          <p class="mt-5 max-w-2xl text-base leading-relaxed text-[#29526D] sm:text-lg">
+          <p data-gsap="hero-item" class="mt-5 max-w-2xl text-base leading-relaxed text-[#29526D] sm:text-lg">
             A clear, practical three-stage supply workflow connecting Sri Lankan coconut husk
             collection with commercial raw-material buyers.
           </p>
@@ -49,7 +58,7 @@ import {ContactCtaBanner} from '../components/contact-cta-banner';
         >
           <div class="mx-auto max-w-7xl px-6 lg:px-10">
             <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
-              <div class="lg:col-span-6" [class.lg:order-2]="i % 2 === 1">
+              <div data-gsap="reveal" class="lg:col-span-6" [class.lg:order-2]="i % 2 === 1">
                 <div class="flex items-baseline gap-4">
                   <span
                     class="font-[var(--font-display)] text-6xl font-extrabold leading-none tracking-[-0.03em] text-[#BEE6F4] tabular-nums sm:text-7xl"
@@ -86,7 +95,7 @@ import {ContactCtaBanner} from '../components/contact-cta-banner';
                 </ul>
               </div>
 
-              <div class="lg:col-span-6" [class.lg:order-1]="i % 2 === 1">
+              <div data-gsap="photo" class="lg:col-span-6" [class.lg:order-1]="i % 2 === 1">
                 <app-organic-photo
                   [src]="stage.image"
                   [alt]="stage.imageAlt"
@@ -173,6 +182,16 @@ import {ContactCtaBanner} from '../components/contact-cta-banner';
   `,
 })
 export class ProcessPage {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly gsapMotion = inject(GsapMotion);
+
   protected readonly steps = PROCESS_STEPS;
   protected readonly images = SITE_IMAGES;
+
+  constructor() {
+    afterNextRender(() => {
+      this.gsapMotion.animatePage(this.host.nativeElement, this.destroyRef);
+    });
+  }
 }
