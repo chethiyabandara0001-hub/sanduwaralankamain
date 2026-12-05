@@ -1,0 +1,93 @@
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import "tailwindcss";
+
+@theme {
+  --color-navy-900: #102C3F;
+  --color-navy-800: #183E57;
+  --color-navy-700: #29526D;
+  --color-navy-500: #4A687C;
+  --color-agri-green: #16864A;
+  --color-agri-green-dark: #116D3B;
+  --color-agri-green-soft: #EAF4E9;
+  --color-sky-soft: #DDF3FA;
+  --color-sky-mist: #EFF9FD;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #102C3F;
+    background-color: #FFFFFF;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    color: #102C3F;
+    text-wrap: balance;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid #16864A;
+    outline-offset: 2px;
+  }
+}
+
+/* Organic asymmetric editorial image contours (zero rectangular card boxes) */
+.organic-hero-mask {
+  border-radius: 36% 0 0 58% / 52% 0 0 48%;
+}
+
+@media (max-width: 1023px) {
+  .organic-hero-mask {
+    border-radius: 2.5rem 6rem 2.5rem 5rem;
+  }
+}
+
+.organic-shape-husks {
+  border-radius: 5.5rem 2.25rem 6.5rem 2.25rem;
+}
+
+.organic-shape-fibre {
+  border-radius: 2.25rem 6rem 2.75rem 5.5rem;
+}
+
+.organic-shape-chips {
+  border-radius: 5rem 2.5rem 2.5rem 6rem;
+}
+
+.organic-shape-process {
+  border-radius: 3.5rem 1.75rem 3.5rem 1.75rem;
+}
+
+.hero-atmosphere {
+  background: linear-gradient(115deg, #F3FAFD 0%, #FFFFFF 48%, #EAF7FC 100%);
+}
+
+.sky-band-gradient {
+  background: linear-gradient(180deg, #DDF3FA 0%, #EBF7FC 58%, #F4FBFE 100%);
+}
+
+.sustainability-band-gradient {
+  background: linear-gradient(110deg, #EAF4E9 0%, #E2F4EE 50%, #DDF3FA 100%);
+}
+
+.footer-mist-gradient {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4FAFD 60%, #E7F5FA 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
