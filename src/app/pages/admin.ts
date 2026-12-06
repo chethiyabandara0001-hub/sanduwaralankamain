@@ -27,18 +27,19 @@ import {
   buildAdminReplyMailtoUrl,
   buildAdminReplyWhatsAppUrl,
   buildMaterialEditorSeed,
-  compressImageFileToDataUrl,
   computeInquiryMetrics,
   exportInquiriesToCsv,
   filterInquiries,
   formatApplicationsText,
   formatSupplyScopeLabel,
   getAvailabilityMeta,
+  isLegacyDataImageUrl,
   MATERIAL_AVAILABILITY_LIMITS,
   MaterialAvailabilityRecord,
   MaterialAvailabilityStatus,
   MaterialCatalogValidationErrors,
   parseApplicationsInput,
+  prepareImageBlobForR2Upload,
   ResolvedSiteSectionImage,
   SITE_SECTION_TEXT_LIMITS,
   slugifyMaterialName,
@@ -539,6 +540,52 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                   Dismiss
                 </button>
               </div>
+            }
+
+            @if (activeSection() !== 'inquiries' && firebase.r2Status().checked) {
+              @if (!firebase.r2Status().configured) {
+                <div
+                  role="status"
+                  class="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950"
+                >
+                  <p class="font-bold text-amber-900">
+                    Cloudflare R2 Storage Setup Needed for Image Uploads
+                  </p>
+                  <p class="mt-1">
+                    Images are no longer saved inside Firestore. To push new photos from Admin to
+                    Cloudflare R2 and link them back via URL in Firestore, add
+                    <code class="rounded bg-amber-100 px-1 py-0.5 font-mono">R2_ACCOUNT_ID</code>,
+                    <code class="rounded bg-amber-100 px-1 py-0.5 font-mono">R2_ACCESS_KEY_ID</code>,
+                    <code class="rounded bg-amber-100 px-1 py-0.5 font-mono">R2_SECRET_ACCESS_KEY</code>,
+                    and
+                    <code class="rounded bg-amber-100 px-1 py-0.5 font-mono">R2_BUCKET_NAME</code>
+                    (plus optional
+                    <code class="rounded bg-amber-100 px-1 py-0.5 font-mono">R2_PUBLIC_BASE_URL</code>)
+                    in environment secrets.
+                  </p>
+                </div>
+              } @else {
+                <div
+                  class="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#16864A]/20 bg-white px-4 py-2.5 text-xs text-[#29526D]"
+                >
+                  <div class="flex items-center gap-2">
+                    <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !text-[#16864A]" aria-hidden="true">
+                      cloud_done
+                    </mat-icon>
+                    <span>
+                      <strong class="font-bold text-[#102C3F]">Cloudflare R2 Active</strong> —
+                      Uploaded images push directly to R2 and only the image URL is stored in Firestore.
+                    </span>
+                  </div>
+                  <span class="font-mono text-[11px] font-semibold text-[#16864A]">
+                    {{
+                      firebase.r2Status().publicBaseUrlConfigured
+                        ? 'Serving via R2 Public CDN URL'
+                        : 'Serving via R2 Edge Proxy'
+                    }}
+                  </span>
+                </div>
+              }
             }
 
             @if (activeSection() === 'inquiries') {
@@ -1077,10 +1124,10 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                     (ngSubmit)="submitMaterialEditor(true)"
                     class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12"
                   >
-                    <!-- Left Column: Device Image Upload & Preview -->
+                    <!-- Left Column: Device Image Upload to Cloudflare R2 & Preview -->
                     <div class="space-y-4 lg:col-span-4">
                       <p class="text-xs font-bold tracking-[0.06em] text-[#102C3F] uppercase">
-                        Material Photograph (Firestore)
+                        Material Photograph (Cloudflare R2 -> Firestore Link)
                       </p>
 
                       <div class="overflow-hidden rounded-2xl border border-[#102C3F]/12 bg-[#F6FAFC]">
@@ -1100,7 +1147,7 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                               image
                             </mat-icon>
                             <p class="mt-2 text-xs font-medium text-[#4A687C]">
-                              Upload a photograph from your device
+                              Upload a photograph from your device to Cloudflare R2
                             </p>
                           </div>
                         }
@@ -1121,8 +1168,8 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                           <span>
                             {{
                               uploadingMaterialImage()
-                                ? 'Optimizing image for Firestore…'
-                                : 'Upload Photo from Device'
+                                ? 'Uploading photo to Cloudflare R2…'
+                                : 'Upload Photo to Cloudflare R2'
                             }}
                           </span>
                         </label>
@@ -1431,8 +1478,8 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                             <span>
                               {{
                                 savingMaterialSlug() === item.materialSlug
-                                  ? 'Uploading to Firestore…'
-                                  : 'Change Photo from Device'
+                                  ? 'Uploading to Cloudflare R2…'
+                                  : 'Change Photo (R2 Upload)'
                               }}
                             </span>
                           </label>
@@ -1755,10 +1802,10 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                             <span>
                               {{
                                 savingSiteSlotId() === slot.slotId
-                                  ? 'Uploading & Syncing to Firestore…'
+                                  ? 'Uploading to R2 & Linking…'
                                   : slot.allowOptionalImage && !slot.imageUrl
-                                    ? 'Add Background Photo from Device'
-                                    : 'Upload Photo from Device'
+                                    ? 'Add Background Photo (R2)'
+                                    : 'Upload Photo to R2'
                               }}
                             </span>
                           </label>
@@ -2043,8 +2090,8 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                               <span>
                                 {{
                                   savingMaterialSlug() === item.materialSlug
-                                    ? 'Uploading to Firestore…'
-                                    : 'Upload New Photo from Device'
+                                    ? 'Uploading to R2…'
+                                    : 'Upload New Photo to R2'
                                 }}
                               </span>
                             </label>
@@ -2210,10 +2257,10 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                         <span>
                           {{
                             uploadingUpdateImage()
-                              ? 'Optimizing image…'
+                              ? 'Uploading to Cloudflare R2…'
                               : updateForm.controls.imageUrl.value
-                                ? 'Replace Photo from Device'
-                                : 'Upload Photo from Device'
+                                ? 'Replace Photo (R2 Upload)'
+                                : 'Upload Photo to Cloudflare R2'
                           }}
                         </span>
                       </label>
@@ -2642,6 +2689,7 @@ export class AdminPage {
       if (ready && isAdmin) {
         this.loadingInquiries.set(true);
         this.errorMessage.set(null);
+        void this.firebase.checkR2Status();
 
         const unsubInquiries = this.firebase.subscribeInquiries(
           (records) => {
@@ -2757,11 +2805,17 @@ export class AdminPage {
       return;
     }
 
+    const previousUrl = this.materialEditorForm.controls.imageUrl.value;
+    const itemId =
+      this.editingMaterialSlug() ??
+      slugifyMaterialName(this.materialEditorForm.controls.name.value || file.name);
+
     this.uploadingMaterialImage.set(true);
     this.errorMessage.set(null);
     try {
-      const dataUrl = await compressImageFileToDataUrl(file);
-      this.materialEditorForm.controls.imageUrl.setValue(dataUrl);
+      const prepared = await prepareImageBlobForR2Upload(file);
+      const r2Url = await this.firebase.uploadImageToR2(prepared.blob, 'materials', itemId);
+      this.materialEditorForm.controls.imageUrl.setValue(r2Url);
       const currentAlt = this.materialEditorForm.controls.imageAlt.value.trim();
       const currentName = this.materialEditorForm.controls.name.value.trim();
       if (!currentAlt) {
@@ -2770,12 +2824,15 @@ export class AdminPage {
         );
       }
       this.materialEditorForm.markAsDirty();
+      if (previousUrl && previousUrl !== r2Url) {
+        void this.firebase.deleteR2ImageIfOwned(previousUrl);
+      }
       this.noticeMessage.set(
-        `Photo "${file.name}" uploaded from your device and ready to save to Firestore.`,
+        `Photo "${file.name}" pushed to Cloudflare R2. Save material to store the R2 link in Firestore.`,
       );
     } catch (error) {
       this.errorMessage.set(
-        error instanceof Error ? error.message : 'Could not process the selected image file.',
+        error instanceof Error ? error.message : 'Could not upload the selected image to Cloudflare R2.',
       );
     } finally {
       this.uploadingMaterialImage.set(false);
@@ -2795,12 +2852,18 @@ export class AdminPage {
       return;
     }
 
+    const previousUrl = item.imageUrl;
     this.savingMaterialSlug.set(item.materialSlug);
     this.errorMessage.set(null);
     this.noticeMessage.set(null);
 
     try {
-      const dataUrl = await compressImageFileToDataUrl(file);
+      const prepared = await prepareImageBlobForR2Upload(file);
+      const r2Url = await this.firebase.uploadImageToR2(
+        prepared.blob,
+        'materials',
+        item.materialSlug,
+      );
       await this.firebase.ensureInitialCatalogInFirestore(this.firestoreMaterials());
       const updated = await this.firebase.saveMaterialAvailability({
         materialSlug: item.materialSlug,
@@ -2811,20 +2874,25 @@ export class AdminPage {
         shortDescription: item.shortDescription,
         fullDescription: item.fullDescription,
         applications: item.applications,
-        imageUrl: dataUrl,
+        imageUrl: r2Url,
         imageAlt: item.imageAlt || `${item.name} photograph`,
         published: item.published,
       });
 
+      if (previousUrl && previousUrl !== r2Url) {
+        void this.firebase.deleteR2ImageIfOwned(previousUrl);
+      }
       if (this.editingMaterialSlug() === item.materialSlug) {
         this.populateEditorWithRecord(updated);
       }
-      this.noticeMessage.set(`Updated and synced new device photo for "${item.name}" to Firestore.`);
+      this.noticeMessage.set(
+        `Uploaded "${item.name}" photo to Cloudflare R2 and saved its URL in Firestore.`,
+      );
     } catch (error) {
       this.errorMessage.set(
         error instanceof Error
           ? error.message
-          : 'Could not upload photo to Firestore. Please try again.',
+          : 'Could not upload photo to Cloudflare R2. Please try again.',
       );
     } finally {
       this.savingMaterialSlug.set(null);
@@ -2839,42 +2907,54 @@ export class AdminPage {
     const targetSlug = this.editingMaterialSlug() ?? slugifyMaterialName(raw.name);
     const applications = parseApplicationsInput(raw.applicationsText);
 
-    const payload = {
-      materialSlug: targetSlug,
-      index: raw.index,
-      name: raw.name,
-      availability: raw.availability,
-      note: raw.note,
-      shortDescription: raw.shortDescription,
-      fullDescription: raw.fullDescription,
-      applications,
-      imageUrl: raw.imageUrl,
-      imageAlt: raw.imageAlt,
-      published,
-    };
-
-    const validation = validateMaterialCatalogInput(payload);
-    if (!validation.valid) {
-      this.materialValidationErrors.set(validation.errors);
-      return;
-    }
-
-    this.materialValidationErrors.set({});
     this.savingEditorMaterial.set(true);
     this.errorMessage.set(null);
     this.noticeMessage.set(null);
 
     try {
+      const resolvedImageUrl = isLegacyDataImageUrl(raw.imageUrl)
+        ? await this.firebase.migrateLegacyImageToR2(raw.imageUrl, 'materials', targetSlug)
+        : raw.imageUrl;
+
+      if (resolvedImageUrl !== raw.imageUrl) {
+        this.materialEditorForm.controls.imageUrl.setValue(resolvedImageUrl);
+      }
+
+      const payload = {
+        materialSlug: targetSlug,
+        index: raw.index,
+        name: raw.name,
+        availability: raw.availability,
+        note: raw.note,
+        shortDescription: raw.shortDescription,
+        fullDescription: raw.fullDescription,
+        applications,
+        imageUrl: resolvedImageUrl,
+        imageAlt: raw.imageAlt,
+        published,
+      };
+
+      const validation = validateMaterialCatalogInput(payload);
+      if (!validation.valid) {
+        this.materialValidationErrors.set(validation.errors);
+        return;
+      }
+
+      this.materialValidationErrors.set({});
       await this.firebase.ensureInitialCatalogInFirestore(this.firestoreMaterials());
       const saved = await this.firebase.saveMaterialAvailability(payload);
       this.populateEditorWithRecord(saved);
       this.noticeMessage.set(
         published
-          ? `"${saved.name}" saved to Firestore and published live on the website.`
+          ? `"${saved.name}" linked via Cloudflare R2 URL in Firestore and published live.`
           : `"${saved.name}" saved as a draft in Firestore.`,
       );
-    } catch {
-      this.errorMessage.set('Could not save material record to Firestore. Please try again.');
+    } catch (error) {
+      this.errorMessage.set(
+        error instanceof Error
+          ? error.message
+          : 'Could not save material record to Firestore. Please try again.',
+      );
     } finally {
       this.savingEditorMaterial.set(false);
     }
@@ -2906,8 +2986,12 @@ export class AdminPage {
           ? `"${item.name}" is now published live on the website.`
           : `"${item.name}" moved to draft and hidden from the public website.`,
       );
-    } catch {
-      this.errorMessage.set('Could not change material publication status. Please try again.');
+    } catch (error) {
+      this.errorMessage.set(
+        error instanceof Error
+          ? error.message
+          : 'Could not change material publication status. Please try again.',
+      );
     } finally {
       this.savingMaterialSlug.set(null);
     }
@@ -2920,6 +3004,7 @@ export class AdminPage {
 
     try {
       await this.firebase.deleteMaterialAvailability(item.materialSlug, this.firestoreMaterials());
+      void this.firebase.deleteR2ImageIfOwned(item.imageUrl);
       this.confirmDeleteMaterialSlug.set(null);
       if (this.editingMaterialSlug() === item.materialSlug) {
         this.startNewMaterial();
@@ -2939,8 +3024,12 @@ export class AdminPage {
     try {
       await this.firebase.publishAllMaterialsToFirestore(this.firestoreMaterials());
       this.noticeMessage.set('All catalog materials synced and published live to Firestore.');
-    } catch {
-      this.errorMessage.set('Could not publish all material records to Firestore.');
+    } catch (error) {
+      this.errorMessage.set(
+        error instanceof Error
+          ? error.message
+          : 'Could not publish all material records to Firestore.',
+      );
     } finally {
       this.publishingAll.set(false);
     }
@@ -2956,17 +3045,19 @@ export class AdminPage {
       return;
     }
 
+    const previousUrl = slot.imageUrl;
     this.savingSiteSlotId.set(slot.slotId);
     this.errorMessage.set(null);
     this.noticeMessage.set(null);
 
     try {
-      const dataUrl = await compressImageFileToDataUrl(file);
+      const prepared = await prepareImageBlobForR2Upload(file);
+      const r2Url = await this.firebase.uploadImageToR2(prepared.blob, 'sections', slot.slotId);
       await this.firebase.saveSiteSectionImage({
         slotId: slot.slotId,
         page: slot.page,
         sectionLabel: slot.sectionLabel,
-        imageUrl: dataUrl,
+        imageUrl: r2Url,
         imageAlt: slot.imageAlt || slot.defaultAlt,
         kicker: slot.kicker,
         title: slot.title,
@@ -2974,14 +3065,17 @@ export class AdminPage {
         ctaLabel: slot.ctaLabel,
         badgeText: slot.badgeText,
       });
+      if (previousUrl && previousUrl !== r2Url) {
+        void this.firebase.deleteR2ImageIfOwned(previousUrl);
+      }
       this.noticeMessage.set(
-        `Uploaded and published new photo for "${slot.pageLabel} — ${slot.sectionLabel}" to Firestore.`,
+        `Uploaded photo for "${slot.pageLabel} — ${slot.sectionLabel}" to Cloudflare R2 and saved its link in Firestore.`,
       );
     } catch (error) {
       this.errorMessage.set(
         error instanceof Error
           ? error.message
-          : 'Could not upload section photo to Firestore. Please try again.',
+          : 'Could not upload section photo to Cloudflare R2. Please try again.',
       );
     } finally {
       this.savingSiteSlotId.set(null);
@@ -2996,6 +3090,7 @@ export class AdminPage {
     presetUrl: string,
     presetAlt: string,
   ): Promise<void> {
+    const previousUrl = slot.imageUrl;
     this.savingSiteSlotId.set(slot.slotId);
     this.errorMessage.set(null);
     this.noticeMessage.set(null);
@@ -3013,8 +3108,11 @@ export class AdminPage {
         ctaLabel: slot.ctaLabel,
         badgeText: slot.badgeText,
       });
+      if (previousUrl && previousUrl !== presetUrl) {
+        void this.firebase.deleteR2ImageIfOwned(previousUrl);
+      }
       this.noticeMessage.set(
-        `Updated "${slot.pageLabel} — ${slot.sectionLabel}" image in Firestore.`,
+        `Updated "${slot.pageLabel} — ${slot.sectionLabel}" image link in Firestore.`,
       );
     } catch {
       this.errorMessage.set('Could not update section image in Firestore. Please try again.');
@@ -3052,10 +3150,14 @@ export class AdminPage {
         badgeText: fields.badgeText.trim() || slot.defaultBadgeText,
       });
       this.noticeMessage.set(
-        `Saved text and image settings for "${slot.pageLabel} — ${slot.sectionLabel}" to Firestore.`,
+        `Saved text and image link for "${slot.pageLabel} — ${slot.sectionLabel}" to Firestore.`,
       );
-    } catch {
-      this.errorMessage.set('Could not save section text and image to Firestore. Please try again.');
+    } catch (error) {
+      this.errorMessage.set(
+        error instanceof Error
+          ? error.message
+          : 'Could not save section text and image link to Firestore. Please try again.',
+      );
     } finally {
       this.savingSiteSlotId.set(null);
     }
@@ -3065,6 +3167,7 @@ export class AdminPage {
     if (!slot.allowOptionalImage) {
       return;
     }
+    const previousUrl = slot.imageUrl;
     this.savingSiteSlotId.set(slot.slotId);
     this.errorMessage.set(null);
     this.noticeMessage.set(null);
@@ -3082,6 +3185,9 @@ export class AdminPage {
         ctaLabel: slot.ctaLabel,
         badgeText: slot.badgeText,
       });
+      if (previousUrl) {
+        void this.firebase.deleteR2ImageIfOwned(previousUrl);
+      }
       this.noticeMessage.set(
         `Removed background image from "${slot.pageLabel} — ${slot.sectionLabel}".`,
       );
@@ -3093,12 +3199,16 @@ export class AdminPage {
   }
 
   protected async resetSiteSlot(slot: ResolvedSiteSectionImage): Promise<void> {
+    const previousUrl = slot.imageUrl;
     this.savingSiteSlotId.set(slot.slotId);
     this.errorMessage.set(null);
     this.noticeMessage.set(null);
 
     try {
       await this.firebase.resetSiteSectionImage(slot.slotId);
+      if (previousUrl) {
+        void this.firebase.deleteR2ImageIfOwned(previousUrl);
+      }
       this.noticeMessage.set(
         `Reset "${slot.pageLabel} — ${slot.sectionLabel}" to its default text and photograph.`,
       );
@@ -3116,21 +3226,31 @@ export class AdminPage {
       return;
     }
 
+    const previousUrl = this.updateForm.controls.imageUrl.value;
+    const itemId =
+      this.editingUpdateId() ?? this.updateForm.controls.materialSlug.value ?? 'supply-update';
+
     this.uploadingUpdateImage.set(true);
     this.errorMessage.set(null);
     try {
-      const dataUrl = await compressImageFileToDataUrl(file);
-      this.updateForm.controls.imageUrl.setValue(dataUrl);
+      const prepared = await prepareImageBlobForR2Upload(file);
+      const r2Url = await this.firebase.uploadImageToR2(prepared.blob, 'updates', itemId);
+      this.updateForm.controls.imageUrl.setValue(r2Url);
       if (!this.updateForm.controls.imageAlt.value.trim()) {
         const headline = this.updateForm.controls.title.value.trim();
         this.updateForm.controls.imageAlt.setValue(
           headline || file.name.replace(/\.[^.]+$/, ''),
         );
       }
-      this.noticeMessage.set(`Photo "${file.name}" attached to supply notice.`);
+      if (previousUrl && previousUrl !== r2Url) {
+        void this.firebase.deleteR2ImageIfOwned(previousUrl);
+      }
+      this.noticeMessage.set(
+        `Photo "${file.name}" pushed to Cloudflare R2 and attached to supply notice.`,
+      );
     } catch (error) {
       this.errorMessage.set(
-        error instanceof Error ? error.message : 'Could not process the selected image.',
+        error instanceof Error ? error.message : 'Could not upload the selected image to Cloudflare R2.',
       );
     } finally {
       this.uploadingUpdateImage.set(false);
@@ -3141,6 +3261,10 @@ export class AdminPage {
   }
 
   protected clearUpdateImage(): void {
+    const previousUrl = this.updateForm.controls.imageUrl.value;
+    if (previousUrl) {
+      void this.firebase.deleteR2ImageIfOwned(previousUrl);
+    }
     this.updateForm.controls.imageUrl.setValue('');
     this.updateForm.controls.imageAlt.setValue('');
   }
@@ -3171,28 +3295,33 @@ export class AdminPage {
 
   protected async submitSupplyUpdate(published: boolean): Promise<void> {
     const raw = this.updateForm.getRawValue();
-    const payload = {
-      materialSlug: raw.materialSlug,
-      title: raw.title,
-      summary: raw.summary,
-      imageUrl: raw.imageUrl,
-      imageAlt: raw.imageAlt,
-      published,
-    };
-
-    const validation = validateSupplyUpdateInput(payload);
-    if (!validation.valid) {
-      this.updateValidationErrors.set(validation.errors);
-      return;
-    }
-
-    this.updateValidationErrors.set({});
     this.savingUpdate.set(true);
     this.errorMessage.set(null);
     this.noticeMessage.set(null);
 
     try {
       const activeId = this.editingUpdateId();
+      const targetItemId = activeId ?? (raw.materialSlug || 'supply-update');
+      const resolvedImageUrl = isLegacyDataImageUrl(raw.imageUrl)
+        ? await this.firebase.migrateLegacyImageToR2(raw.imageUrl, 'updates', targetItemId)
+        : raw.imageUrl;
+
+      const payload = {
+        materialSlug: raw.materialSlug,
+        title: raw.title,
+        summary: raw.summary,
+        imageUrl: resolvedImageUrl,
+        imageAlt: raw.imageAlt,
+        published,
+      };
+
+      const validation = validateSupplyUpdateInput(payload);
+      if (!validation.valid) {
+        this.updateValidationErrors.set(validation.errors);
+        return;
+      }
+
+      this.updateValidationErrors.set({});
       if (activeId) {
         await this.firebase.updateSupplyUpdate(activeId, payload);
         this.editingUpdateId.set(null);
@@ -3217,8 +3346,12 @@ export class AdminPage {
         imageUrl: '',
         imageAlt: '',
       });
-    } catch {
-      this.errorMessage.set('Could not save supply update to Firestore. Please try again.');
+    } catch (error) {
+      this.errorMessage.set(
+        error instanceof Error
+          ? error.message
+          : 'Could not save supply update to Firestore. Please try again.',
+      );
     } finally {
       this.savingUpdate.set(false);
     }
@@ -3243,8 +3376,12 @@ export class AdminPage {
           ? `"${notice.title}" is now published live on the website.`
           : `"${notice.title}" moved to draft and hidden from the public website.`,
       );
-    } catch {
-      this.errorMessage.set('Could not update publication status. Please try again.');
+    } catch (error) {
+      this.errorMessage.set(
+        error instanceof Error
+          ? error.message
+          : 'Could not update publication status. Please try again.',
+      );
     } finally {
       this.togglingUpdateId.set(null);
     }
@@ -3256,6 +3393,9 @@ export class AdminPage {
     this.noticeMessage.set(null);
     try {
       await this.firebase.deleteSupplyUpdate(notice.id);
+      if (notice.imageUrl) {
+        void this.firebase.deleteR2ImageIfOwned(notice.imageUrl);
+      }
       this.confirmDeleteUpdateId.set(null);
       if (this.editingUpdateId() === notice.id) {
         this.cancelEditSupplyUpdate();

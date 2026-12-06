@@ -138,7 +138,7 @@ test('admin reply helpers build targeted buyer WhatsApp and mailto links', () =>
   assert.ok(decodeURIComponent(mailUrl).includes('SL-261205-100002'));
 });
 
-test('published material helpers enforce blueprint lengths, device image data URLs, and resolve dynamic Firestore items', () => {
+test('published material helpers enforce blueprint lengths, Cloudflare R2 URLs, and reject base64 image storage', () => {
   const base = MATERIALS[0];
   const draftRecord = {
     ...buildMaterialEditorSeed(base.slug),
@@ -151,27 +151,28 @@ test('published material helpers enforce blueprint lengths, device image data UR
   assert.equal(mergedDraft.publishedRecord, null);
   assert.equal(mergedDraft.shortDescription, base.shortDescription);
 
-  const sampleDeviceDataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBD';
+  const sampleR2Url = 'https://pub-sanduwara.r2.dev/materials/coconut-husks-1765000000000-a1b2c3d4.webp';
   const publishedRecord = {
     ...draftRecord,
     name: 'Kurunegala Coconut Husks',
     note: 'Live harvest lots open for quotation.',
     shortDescription: 'Fresh Kurunegala coconut husks now available.',
     fullDescription: 'Live full description from Firestore.',
-    imageUrl: sampleDeviceDataUrl,
-    imageAlt: 'Uploaded coconut husks photo from device',
+    imageUrl: sampleR2Url,
+    imageAlt: 'Uploaded coconut husks photo from Cloudflare R2',
     published: true,
   };
 
   const mergedPublished = mergePublishedMaterialWithCatalog(base, publishedRecord);
   assert.equal(mergedPublished.publishedRecord?.published, true);
   assert.equal(mergedPublished.name, 'Kurunegala Coconut Husks');
-  assert.equal(mergedPublished.image, sampleDeviceDataUrl);
+  assert.equal(mergedPublished.image, sampleR2Url);
   assert.equal(mergedPublished.supplyContext, 'Live harvest lots open for quotation.');
 
-  // Custom added material in Firestore
+  // Custom added material in Firestore linked to an R2 proxy path
   const customSlug = slugifyMaterialName('Compressed Coco Peat Bales');
   assert.equal(customSlug, 'compressed-coco-peat-bales');
+  const proxyR2Url = `/api/r2/images/materials/${customSlug}-1765000000000-a1b2c3d4.webp`;
 
   const resolvedCatalog = resolveLiveCatalogMaterials({
     [base.slug]: publishedRecord,
@@ -184,7 +185,7 @@ test('published material helpers enforce blueprint lengths, device image data UR
       shortDescription: 'Natural coco peat substrate blocks.',
       fullDescription: 'Sieved and prepared coconut coir pith blocks for commercial nurseries.',
       applications: parseApplicationsInput('- Commercial nurseries\n- Hydroponic growing media'),
-      imageUrl: sampleDeviceDataUrl,
+      imageUrl: proxyR2Url,
       imageAlt: 'Compressed coco peat bales',
       published: true,
       updatedAtIso: '2026-12-05T18:00:00.000Z',
@@ -192,6 +193,7 @@ test('published material helpers enforce blueprint lengths, device image data UR
   });
   assert.equal(resolvedCatalog.length, 2);
   assert.equal(resolvedCatalog[1].slug, 'compressed-coco-peat-bales');
+  assert.equal(resolvedCatalog[1].image, proxyR2Url);
   assert.equal(resolvedCatalog[1].applications.length, 2);
 
   const sanitized = sanitizePublishedMaterialInput({
@@ -203,21 +205,36 @@ test('published material helpers enforce blueprint lengths, device image data UR
     shortDescription: 'y'.repeat(400),
     fullDescription: 'z'.repeat(1200),
     applications: ['App 1', 'App 2'],
-    imageUrl: sampleDeviceDataUrl,
+    imageUrl: sampleR2Url,
     imageAlt: 'Husks photo',
     published: true,
   });
   assert.equal(sanitized.note.length, 220);
   assert.equal(sanitized.shortDescription.length, 320);
   assert.equal(sanitized.fullDescription.length, 900);
-  assert.equal(sanitized.imageUrl, sampleDeviceDataUrl);
+  assert.equal(sanitized.imageUrl, sampleR2Url);
   assert.equal(sanitizeAvailabilityNote('  trimmed  '), 'trimmed');
 
   const validation = validateMaterialCatalogInput(sanitized);
   assert.equal(validation.valid, true);
+
+  // Base64 data URLs must NEVER pass validation or sanitization for Firestore writes
+  const rejectedDataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+  const invalidValidation = validateMaterialCatalogInput({
+    ...sanitized,
+    imageUrl: rejectedDataUrl,
+  });
+  assert.equal(invalidValidation.valid, false);
+  assert.ok(invalidValidation.errors.imageUrl);
+
+  const sanitizedFallback = sanitizePublishedMaterialInput({
+    ...sanitized,
+    imageUrl: rejectedDataUrl,
+  });
+  assert.ok(!sanitizedFallback.imageUrl.startsWith('data:'));
 });
 
-test('supply update validation and ID generator support optional device-uploaded image data URLs', () => {
+test('supply update validation and ID generator accept R2 image URLs and reject base64 data URLs', () => {
   const invalid = validateSupplyUpdateInput({
     title: 'Hi',
     summary: 'Too short',
@@ -234,18 +251,29 @@ test('supply update validation and ID generator support optional device-uploaded
     title: 'December Coir Fibre Batch Ready',
     summary: 'Sun-dried natural coir fibre lots are prepared and open for commercial quotation.',
     materialSlug: 'coconut-coir-fibre',
-    imageUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==',
+    imageUrl: '/api/r2/images/updates/coconut-coir-fibre-1765000000000-deadbeef.webp',
     imageAlt: 'Coir fibre batch photo',
     published: true,
   });
   assert.equal(valid.valid, true);
+
+  const base64Rejected = validateSupplyUpdateInput({
+    title: 'December Coir Fibre Batch Ready',
+    summary: 'Sun-dried natural coir fibre lots are prepared and open for commercial quotation.',
+    materialSlug: 'coconut-coir-fibre',
+    imageUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==',
+    imageAlt: 'Coir fibre batch photo',
+    published: true,
+  });
+  assert.equal(base64Rejected.valid, false);
+  assert.ok(base64Rejected.errors.imageUrl);
 
   const id = generateSupplyUpdateId(new Date('2026-12-05T10:35:12.045Z'));
   assert.equal(id, 'UPD-261205-103512045');
   assert.match(id, /^[a-zA-Z0-9_-]+$/);
 });
 
-test('site section image & text slot helpers resolve all 22 page & section slots and apply Firestore overrides', () => {
+test('site section image & text slot helpers resolve all 22 page & section slots using R2 URLs without storing data URLs', () => {
   assert.equal(SITE_IMAGE_SLOTS.length, 22);
   assert.equal(isValidSiteImageSlotId('home-hero'), true);
   assert.equal(isValidSiteImageSlotId('home-pillars-strip'), true);
@@ -259,11 +287,11 @@ test('site section image & text slot helpers resolve all 22 page & section slots
   assert.equal(defaultResolved['home-hero'].isCustomized, false);
   assert.equal(defaultResolved['home-hero'].kicker, 'Better');
 
-  const customDataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+  const customR2Url = '/api/r2/images/sections/home-hero-1765000000000-cafe1234.webp';
   const sanitized = sanitizeSiteSectionImageInput({
     slotId: 'home-hero',
-    imageUrl: customDataUrl,
-    imageAlt: 'Custom device hero photo of Kurunegala coconut husks',
+    imageUrl: customR2Url,
+    imageAlt: 'Custom Cloudflare R2 hero photo of Kurunegala coconut husks',
     kicker: 'Greener',
     title: 'Premium Coconut Materials | for a | Future',
     subtitle: 'Updated hero subtitle synced from Firestore.',
@@ -271,7 +299,7 @@ test('site section image & text slot helpers resolve all 22 page & section slots
     badgeText: '100% Natural | Direct From Estates | Commercial Supply',
   });
   assert.equal(sanitized.page, 'home');
-  assert.equal(sanitized.imageUrl, customDataUrl);
+  assert.equal(sanitized.imageUrl, customR2Url);
   assert.equal(sanitized.kicker, 'Greener');
   assert.equal(sanitized.title, 'Premium Coconut Materials | for a | Future');
 
@@ -282,7 +310,7 @@ test('site section image & text slot helpers resolve all 22 page & section slots
     },
   });
   assert.equal(overriddenResolved['home-hero'].isCustomized, true);
-  assert.equal(overriddenResolved['home-hero'].imageUrl, customDataUrl);
+  assert.equal(overriddenResolved['home-hero'].imageUrl, customR2Url);
   assert.equal(overriddenResolved['home-hero'].kicker, 'Greener');
   assert.equal(
     overriddenResolved['home-hero'].subtitle,
@@ -290,7 +318,7 @@ test('site section image & text slot helpers resolve all 22 page & section slots
   );
   assert.equal(
     overriddenResolved['home-hero'].imageAlt,
-    'Custom device hero photo of Kurunegala coconut husks',
+    'Custom Cloudflare R2 hero photo of Kurunegala coconut husks',
   );
 
   // Optional Section 3 background image starts empty and preserves custom text when cleared
@@ -317,14 +345,13 @@ test('site section image & text slot helpers resolve all 22 page & section slots
     'Discover Our Natural Materials Range',
   );
 
-  // High-resolution uploaded data URLs up to 900k chars remain valid
-  const highResWebp = `data:image/webp;base64,${'A'.repeat(800000)}`;
-  const highResSanitized = sanitizeSiteSectionImageInput({
+  // Raw base64 data URLs are stripped back to default slot asset during Firestore write sanitization
+  const dataUrlAttempt = sanitizeSiteSectionImageInput({
     slotId: 'home-hero',
-    imageUrl: highResWebp,
-    imageAlt: 'High-resolution hero upload',
+    imageUrl: `data:image/webp;base64,${'A'.repeat(2000)}`,
+    imageAlt: 'Disallowed data URL',
   });
-  assert.equal(highResSanitized.imageUrl, highResWebp);
+  assert.ok(!dataUrlAttempt.imageUrl.startsWith('data:'));
 });
 
 

@@ -47,15 +47,18 @@ const FIRESTORE_RUN_QUERY_URL = `https://firestore.googleapis.com/v1/projects/${
   firebaseConfig.firestoreDatabaseId,
 )}/documents:runQuery?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
 
-const SERVER_CACHE_TTL_MS = 180_000;
+const SERVER_CACHE_TTL_MS = 15 * 60_000;
+const QUOTA_ERROR_BACKOFF_MS = 5 * 60_000;
+const TRANSIENT_ERROR_BACKOFF_MS = 30_000;
 
 interface ServerStorefrontCacheState {
   snapshot: StorefrontSnapshot | null;
   expiresAtMs: number;
+  backoffUntilMs: number;
   inflight: Promise<StorefrontSnapshot> | null;
 }
 
-const GLOBAL_CACHE_SYMBOL = Symbol.for('sanduwara.storefront.rest.cache.v1');
+const GLOBAL_CACHE_SYMBOL = Symbol.for('sanduwara.storefront.rest.cache.v2');
 
 function getGlobalCacheState(): ServerStorefrontCacheState {
   const host = globalThis as Record<symbol, ServerStorefrontCacheState | undefined>;
@@ -64,6 +67,7 @@ function getGlobalCacheState(): ServerStorefrontCacheState {
     state = {
       snapshot: null,
       expiresAtMs: 0,
+      backoffUntilMs: 0,
       inflight: null,
     };
     host[GLOBAL_CACHE_SYMBOL] = state;
@@ -273,10 +277,19 @@ export async function fetchStorefrontSnapshotFromFirestoreRest(
   };
 }
 
+function recordFetchFailureBackoff(state: ServerStorefrontCacheState, error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error);
+  const isQuotaError = message.includes('429') || message.includes('RESOURCE_EXHAUSTED');
+  state.backoffUntilMs = Date.now() + (isQuotaError ? QUOTA_ERROR_BACKOFF_MS : TRANSIENT_ERROR_BACKOFF_MS);
+}
+
 export async function getCachedServerStorefrontSnapshot(): Promise<StorefrontSnapshot | null> {
   const state = getGlobalCacheState();
   const now = Date.now();
   if (state.snapshot && now < state.expiresAtMs) {
+    return state.snapshot;
+  }
+  if (now < state.backoffUntilMs) {
     return state.snapshot;
   }
 
@@ -285,7 +298,12 @@ export async function getCachedServerStorefrontSnapshot(): Promise<StorefrontSna
       .then((fresh) => {
         state.snapshot = fresh;
         state.expiresAtMs = Date.now() + SERVER_CACHE_TTL_MS;
+        state.backoffUntilMs = 0;
         return fresh;
+      })
+      .catch((error) => {
+        recordFetchFailureBackoff(state, error);
+        throw error;
       })
       .finally(() => {
         state.inflight = null;
@@ -302,12 +320,15 @@ export async function getCachedServerStorefrontSnapshot(): Promise<StorefrontSna
 export async function refreshServerStorefrontSnapshotCache(): Promise<StorefrontSnapshot | null> {
   const state = getGlobalCacheState();
   state.expiresAtMs = 0;
+  state.backoffUntilMs = 0;
   try {
     const fresh = await fetchStorefrontSnapshotFromFirestoreRest(4500);
     state.snapshot = fresh;
     state.expiresAtMs = Date.now() + SERVER_CACHE_TTL_MS;
+    state.backoffUntilMs = 0;
     return fresh;
-  } catch {
+  } catch (error) {
+    recordFetchFailureBackoff(state, error);
     return state.snapshot;
   }
 }

@@ -9,6 +9,7 @@
 5. **Temporal Integrity & Immutability**: `createdAt == request.time` and `updatedAt == request.time` on `create`. On `update`, `createdAt`, `reference`, `submittedByUid`, `fullName`, `companyName`, `email`, `phone`, `materials`, `quantityNotes`, and `message` are immutable; only `status` and `updatedAt` may change, and `updatedAt == request.time`.
 6. **Terminal State Locking**: Once an inquiry reaches `status == 'closed'`, non-admin updates are strictly blocked; admins retain status management access with full `isValidInquiry()` validation.
 7. **Admin Registry Protection**: `/admins/{userId}` is read-only for the owner (`request.auth.uid == userId && isVerifiedUser()`) and strictly closed (`allow write: if false`) to prevent self-assigned privilege escalation.
+8. **Cloudflare R2 URL-Only Images (Zero Image Blobs in Firestore)**: Raw image data URLs (`data:image/...`) and payloads > `2048` characters are strictly rejected by `isValidImagePayload(img)` across `/materialAvailability`, `/supplyUpdates`, and `/siteImages`. Only static `/assets/...`, R2 proxy paths `/api/r2/images/(materials|updates|sections)/...`, and HTTPS R2/CDN URLs are permitted.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads (Must All Return `PERMISSION_DENIED`)
 

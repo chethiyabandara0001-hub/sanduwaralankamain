@@ -85,6 +85,8 @@ test('MaterialAvailability collection enforces blueprint bounds, image validatio
   assert.ok(rules.includes(`data.shortDescription.size() <= ${availProps.shortDescription.maxLength}`));
   assert.ok(rules.includes(`data.fullDescription.size() <= ${availProps.fullDescription.maxLength}`));
   assert.ok(rules.includes(`img.size() <= ${availProps.imageUrl.maxLength}`));
+  assert.ok(rules.includes("!img.matches('^data:.*')"));
+  assert.ok(rules.includes('^/api/r2/images/'));
   assert.match(
     rules,
     /match \/materialAvailability\/\{materialSlug\}[\s\S]*allow list: if resource\.data\.published == true \|\| isAdmin\(\);/,

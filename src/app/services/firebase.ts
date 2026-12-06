@@ -17,7 +17,6 @@ import {
   DocumentData,
   Firestore,
   getDoc,
-  getDocFromServer,
   getDocs,
   getFirestore,
   initializeFirestore,
@@ -38,8 +37,11 @@ import firebaseConfig from '../../../firebase-applet-config.json';
 import {MATERIALS, MaterialSlug, SITE_IMAGE_SLOTS, SiteImageSlotId} from '../data/catalog';
 import {
   buildMaterialEditorSeed,
+  dataUrlToImageBlob,
   generateSupplyUpdateId,
   isKnownMaterialSlug,
+  isLegacyDataImageUrl,
+  isValidImagePayloadFormat,
   isValidSiteImageSlotId,
   isValidSupplyUpdateScope,
   LiveMaterialView,
@@ -133,6 +135,15 @@ export class FirebaseClient {
   readonly siteImagesReady = signal<boolean>(false);
   readonly materialsReady = signal<boolean>(false);
   readonly publicSyncReady = computed(() => this.siteImagesReady() && this.materialsReady());
+  readonly r2Status = signal<{
+    checked: boolean;
+    configured: boolean;
+    publicBaseUrlConfigured: boolean;
+  }>({
+    checked: false,
+    configured: false,
+    publicBaseUrlConfigured: false,
+  });
 
   /**
    * Live catalog materials resolved directly from Firestore published documents
@@ -199,17 +210,23 @@ export class FirebaseClient {
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
-    void fetch('/api/storefront-cache/refresh', {
-      method: 'POST',
-      keepalive: true,
-    }).catch(() => undefined);
+    const currentUser = this.auth?.currentUser ?? null;
+    if (!currentUser) {
+      return;
+    }
+    void currentUser
+      .getIdToken()
+      .then((idToken) =>
+        fetch('/api/storefront-cache/refresh', {
+          method: 'POST',
+          headers: {Authorization: `Bearer ${idToken}`},
+          keepalive: true,
+        }),
+      )
+      .catch(() => undefined);
   }
 
   private initBrowserFirebase(): void {
-    if (!this.hydratedFromServerSnapshot) {
-      void this.loadFastServerSnapshotFallback();
-    }
-
     this.app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
     try {
       this.db = initializeFirestore(
@@ -226,7 +243,9 @@ export class FirebaseClient {
     }
     this.auth = getAuth(this.app);
 
-    this.startPublicStorefrontListeners();
+    if (!this.hydratedFromServerSnapshot) {
+      void this.loadPublicStorefrontData();
+    }
 
     onAuthStateChanged(this.auth, (firebaseUser) => {
       this.user.set(firebaseUser);
@@ -237,163 +256,91 @@ export class FirebaseClient {
         this.isAdminDoc.set(false);
       }
     });
-
-    void this.testConnection();
   }
 
-  private async loadFastServerSnapshotFallback(): Promise<void> {
+  private async loadPublicStorefrontData(): Promise<void> {
+    const fallbackTimer = setTimeout(() => {
+      this.siteImagesReady.set(true);
+      this.materialsReady.set(true);
+    }, 1800);
+
     try {
-      const response = await fetch('/api/storefront-snapshot', {cache: 'no-store'});
-      if (!response.ok) {
-        return;
-      }
-      const snapshot = (await response.json()) as StorefrontSnapshot;
-      if (!snapshot || typeof snapshot !== 'object') {
-        return;
-      }
-      if (!this.hydratedFromServerSnapshot) {
-        this.hydratedFromServerSnapshot = true;
-        this.applyStorefrontSnapshot(snapshot);
+      const response = await fetch('/api/storefront-snapshot');
+      if (response.ok) {
+        const snapshot = (await response.json()) as StorefrontSnapshot;
+        if (snapshot && typeof snapshot === 'object') {
+          this.hydratedFromServerSnapshot = true;
+          this.applyStorefrontSnapshot(snapshot);
+          clearTimeout(fallbackTimer);
+          return;
+        }
       }
     } catch {
-      // Live Firestore listeners handle syncing if server endpoint is unavailable
+      // Fall back to bounded one-time Firestore reads below
     }
+
+    await this.loadPublicStorefrontFromFirestoreOnce();
+    clearTimeout(fallbackTimer);
   }
 
-  private startPublicStorefrontListeners(): void {
+  private async loadPublicStorefrontFromFirestoreOnce(): Promise<void> {
     if (!this.db) {
-      return;
-    }
-
-    let siteImagesServerSeen = false;
-    let materialsServerSeen = false;
-    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const clearFallbackIfReady = () => {
-      if (this.siteImagesReady() && this.materialsReady() && fallbackTimer) {
-        clearTimeout(fallbackTimer);
-        fallbackTimer = null;
-      }
-    };
-
-    if (!this.siteImagesReady() || !this.materialsReady()) {
-      fallbackTimer = setTimeout(() => {
-        this.siteImagesReady.set(true);
-        this.materialsReady.set(true);
-        fallbackTimer = null;
-      }, 1800);
-    }
-
-    const applySiteImagesDocs = (docs: {id: string; data: () => DocumentData}[]) => {
-      const next: Partial<Record<SiteImageSlotId, SiteSectionImageRecord>> = {};
-      for (const docSnap of docs) {
-        const parsed = this.parseSiteImageDoc(docSnap.id, docSnap.data());
-        if (parsed) {
-          next[parsed.slotId] = parsed;
-        }
-      }
-      this.siteImages.set(next);
       this.siteImagesReady.set(true);
-      clearFallbackIfReady();
-    };
-
-    const applyMaterialsDocs = (docs: {id: string; data: () => DocumentData}[]) => {
-      const next: Partial<Record<MaterialSlug, MaterialAvailabilityRecord>> = {};
-      for (const docSnap of docs) {
-        const parsed = this.parseMaterialDoc(docSnap.id, docSnap.data());
-        if (parsed && parsed.published) {
-          next[parsed.materialSlug] = parsed;
-        }
-      }
-      this.publishedMaterials.set(next);
       this.materialsReady.set(true);
-      clearFallbackIfReady();
-    };
-
-    // 1. Live Firestore listener for siteImages (ignores stale cache if SSR/server snapshot already hydrated)
-    const siteImagesQuery = query(collection(this.db, 'siteImages'), limit(40));
-    onSnapshot(
-      siteImagesQuery,
-      (snapshot) => {
-        if (!snapshot.metadata.fromCache) {
-          siteImagesServerSeen = true;
-          this.hydratedFromServerSnapshot = true;
-          applySiteImagesDocs(snapshot.docs);
-          return;
-        }
-        if (!this.hydratedFromServerSnapshot && !siteImagesServerSeen && !snapshot.empty) {
-          applySiteImagesDocs(snapshot.docs);
-        }
-      },
-      (error) => {
-        this.logFirestoreError(error, OperationType.LIST, 'siteImages');
-        this.siteImagesReady.set(true);
-        clearFallbackIfReady();
-      },
-    );
-
-    // 2. Live Firestore listener for published catalog materials
-    const publishedMaterialsQuery = query(
-      collection(this.db, 'materialAvailability'),
-      where('published', '==', true),
-      limit(30),
-    );
-    onSnapshot(
-      publishedMaterialsQuery,
-      (snapshot) => {
-        if (!snapshot.metadata.fromCache) {
-          materialsServerSeen = true;
-          this.hydratedFromServerSnapshot = true;
-          applyMaterialsDocs(snapshot.docs);
-          return;
-        }
-        if (!this.hydratedFromServerSnapshot && !materialsServerSeen && !snapshot.empty) {
-          applyMaterialsDocs(snapshot.docs);
-        }
-      },
-      (error) => {
-        this.logFirestoreError(error, OperationType.LIST, 'materialAvailability');
-        this.materialsReady.set(true);
-        clearFallbackIfReady();
-      },
-    );
-
-    // 3. Real-time supply updates stream
-    const publishedUpdatesQuery = query(
-      collection(this.db, 'supplyUpdates'),
-      where('published', '==', true),
-      limit(25),
-    );
-    onSnapshot(
-      publishedUpdatesQuery,
-      (snapshot) => {
-        if (snapshot.metadata.fromCache && this.hydratedFromServerSnapshot) {
-          return;
-        }
-        const records = snapshot.docs
-          .map((docSnap) => this.parseSupplyUpdateDoc(docSnap.id, docSnap.data()))
-          .filter((item) => item.published)
-          .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
-        this.publishedUpdates.set(records);
-      },
-      (error) => {
-        this.logFirestoreError(error, OperationType.LIST, 'supplyUpdates');
-      },
-    );
-  }
-
-  private async testConnection(): Promise<void> {
-    if (!this.db) {
       return;
     }
-    try {
-      await getDocFromServer(doc(this.db, 'test', 'connection'));
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('the client is offline')) {
-        console.error('Please check your Firebase configuration.');
-      }
-    }
+
+    const db = this.db;
+    await Promise.allSettled([
+      getDocs(query(collection(db, 'siteImages'), limit(40)))
+        .then((snapshot) => {
+          const next: Partial<Record<SiteImageSlotId, SiteSectionImageRecord>> = {};
+          for (const docSnap of snapshot.docs) {
+            const parsed = this.parseSiteImageDoc(docSnap.id, docSnap.data());
+            if (parsed) {
+              next[parsed.slotId] = parsed;
+            }
+          }
+          this.siteImages.set(next);
+          this.siteImagesReady.set(true);
+        })
+        .catch((error) => {
+          this.logFirestoreError(error, OperationType.LIST, 'siteImages');
+          this.siteImagesReady.set(true);
+        }),
+      getDocs(
+        query(collection(db, 'materialAvailability'), where('published', '==', true), limit(30)),
+      )
+        .then((snapshot) => {
+          const next: Partial<Record<MaterialSlug, MaterialAvailabilityRecord>> = {};
+          for (const docSnap of snapshot.docs) {
+            const parsed = this.parseMaterialDoc(docSnap.id, docSnap.data());
+            if (parsed && parsed.published) {
+              next[parsed.materialSlug] = parsed;
+            }
+          }
+          this.publishedMaterials.set(next);
+          this.materialsReady.set(true);
+        })
+        .catch((error) => {
+          this.logFirestoreError(error, OperationType.LIST, 'materialAvailability');
+          this.materialsReady.set(true);
+        }),
+      getDocs(query(collection(db, 'supplyUpdates'), where('published', '==', true), limit(25)))
+        .then((snapshot) => {
+          const records = snapshot.docs
+            .map((docSnap) => this.parseSupplyUpdateDoc(docSnap.id, docSnap.data()))
+            .filter((item) => item.published)
+            .sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
+          this.publishedUpdates.set(records);
+        })
+        .catch((error) => {
+          this.logFirestoreError(error, OperationType.LIST, 'supplyUpdates');
+        }),
+    ]);
   }
+
+
 
   private async checkAdminRegistry(uid: string): Promise<void> {
     if (!this.db) {
@@ -728,6 +675,97 @@ export class FirebaseClient {
     );
   }
 
+  async checkR2Status(): Promise<void> {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    try {
+      const response = await fetch('/api/r2/status', {cache: 'no-store'});
+      if (!response.ok) {
+        this.r2Status.set({checked: true, configured: false, publicBaseUrlConfigured: false});
+        return;
+      }
+      const data = (await response.json()) as {
+        configured?: boolean;
+        publicBaseUrlConfigured?: boolean;
+      };
+      this.r2Status.set({
+        checked: true,
+        configured: Boolean(data.configured),
+        publicBaseUrlConfigured: Boolean(data.publicBaseUrlConfigured),
+      });
+    } catch {
+      this.r2Status.set({checked: true, configured: false, publicBaseUrlConfigured: false});
+    }
+  }
+
+  async uploadImageToR2(
+    blob: Blob,
+    category: 'materials' | 'updates' | 'sections',
+    itemId: string,
+  ): Promise<string> {
+    if (!isPlatformBrowser(this.platformId) || !this.isAdmin() || !this.auth?.currentUser) {
+      throw new Error('Administrator access is required to upload images to Cloudflare R2.');
+    }
+
+    const idToken = await this.auth.currentUser.getIdToken();
+    const url = `/api/r2/upload?category=${encodeURIComponent(category)}&itemId=${encodeURIComponent(itemId)}`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        'Content-Type': blob.type || 'application/octet-stream',
+      },
+      body: blob,
+    });
+
+    const payload = (await response.json().catch(() => ({}))) as {
+      url?: string;
+      error?: string;
+    };
+
+    if (!response.ok || !payload.url) {
+      throw new Error(
+        payload.error || 'Could not upload image to Cloudflare R2. Please verify R2 server credentials.',
+      );
+    }
+
+    return payload.url;
+  }
+
+  async migrateLegacyImageToR2(
+    imageUrl: string,
+    category: 'materials' | 'updates' | 'sections',
+    itemId: string,
+  ): Promise<string> {
+    const trimmed = (imageUrl ?? '').trim();
+    if (!isLegacyDataImageUrl(trimmed)) {
+      return trimmed;
+    }
+    const prepared = dataUrlToImageBlob(trimmed);
+    return this.uploadImageToR2(prepared.blob, category, itemId);
+  }
+
+  async deleteR2ImageIfOwned(imageUrl: string): Promise<void> {
+    if (!isPlatformBrowser(this.platformId) || !this.isAdmin() || !this.auth?.currentUser) {
+      return;
+    }
+    const trimmed = (imageUrl ?? '').trim();
+    if (!trimmed.startsWith('/api/r2/images/')) {
+      return;
+    }
+    try {
+      const idToken = await this.auth.currentUser.getIdToken();
+      await fetch(trimmed, {
+        method: 'DELETE',
+        headers: {Authorization: `Bearer ${idToken}`},
+        keepalive: true,
+      });
+    } catch {
+      // Best-effort cleanup of replaced R2 objects
+    }
+  }
+
   async saveMaterialAvailability(
     rawInput: SaveMaterialAvailabilityInput,
   ): Promise<MaterialAvailabilityRecord> {
@@ -735,7 +773,17 @@ export class FirebaseClient {
       throw new Error('Administrator access is required to publish material availability.');
     }
 
-    const clean = sanitizePublishedMaterialInput(rawInput);
+    const migratedUrl = isLegacyDataImageUrl(rawInput.imageUrl)
+      ? await this.migrateLegacyImageToR2(rawInput.imageUrl, 'materials', rawInput.materialSlug)
+      : rawInput.imageUrl;
+
+    if (!isValidImagePayloadFormat(migratedUrl)) {
+      throw new Error(
+        'Material image must be stored in Cloudflare R2 (or static /assets/). Direct image bytes cannot be written to Firestore.',
+      );
+    }
+
+    const clean = sanitizePublishedMaterialInput({...rawInput, imageUrl: migratedUrl});
     const docPath = `materialAvailability/${clean.materialSlug}`;
     try {
       await setDoc(doc(this.db, 'materialAvailability', clean.materialSlug), {
@@ -757,10 +805,20 @@ export class FirebaseClient {
       this.handleFirestoreError(error, OperationType.WRITE, docPath);
     }
 
-    return {
+    const savedRecord: MaterialAvailabilityRecord = {
       ...clean,
       updatedAtIso: new Date().toISOString(),
     };
+    this.publishedMaterials.update((current) => {
+      const next = {...current};
+      if (savedRecord.published) {
+        next[savedRecord.materialSlug] = savedRecord;
+      } else {
+        delete next[savedRecord.materialSlug];
+      }
+      return next;
+    });
+    return savedRecord;
   }
 
   /**
@@ -817,6 +875,11 @@ export class FirebaseClient {
     const docPath = `materialAvailability/${materialSlug}`;
     try {
       await deleteDoc(doc(this.db, 'materialAvailability', materialSlug));
+      this.publishedMaterials.update((current) => {
+        const next = {...current};
+        delete next[materialSlug];
+        return next;
+      });
       this.notifyServerCacheRefresh();
     } catch (error) {
       this.handleFirestoreError(error, OperationType.DELETE, docPath);
@@ -882,8 +945,19 @@ export class FirebaseClient {
       throw new Error('Administrator access is required to publish supply updates.');
     }
 
-    const clean = sanitizeSupplyUpdateInput(rawInput);
     const id = generateSupplyUpdateId(new Date());
+    const trimmedRawUrl = (rawInput.imageUrl ?? '').trim();
+    const resolvedImageUrl = isLegacyDataImageUrl(trimmedRawUrl)
+      ? await this.migrateLegacyImageToR2(trimmedRawUrl, 'updates', id)
+      : trimmedRawUrl;
+
+    if (resolvedImageUrl && !isValidImagePayloadFormat(resolvedImageUrl)) {
+      throw new Error(
+        'Supply update photos must be uploaded to Cloudflare R2 before linking in Firestore.',
+      );
+    }
+
+    const clean = sanitizeSupplyUpdateInput({...rawInput, imageUrl: resolvedImageUrl});
     const docPath = `supplyUpdates/${id}`;
     try {
       await setDoc(doc(this.db, 'supplyUpdates', id), {
@@ -902,12 +976,20 @@ export class FirebaseClient {
     }
 
     const nowIso = new Date().toISOString();
-    return {
+    const created: SupplyUpdateRecord = {
       id,
       ...clean,
       createdAtIso: nowIso,
       updatedAtIso: nowIso,
     };
+    if (created.published) {
+      this.publishedUpdates.update((current) =>
+        [created, ...current.filter((item) => item.id !== created.id)].sort((a, b) =>
+          b.updatedAtIso.localeCompare(a.updatedAtIso),
+        ),
+      );
+    }
+    return created;
   }
 
   async updateSupplyUpdate(id: string, rawInput: SupplyUpdateInput): Promise<void> {
@@ -915,7 +997,18 @@ export class FirebaseClient {
       throw new Error('Administrator access is required to update supply updates.');
     }
 
-    const clean = sanitizeSupplyUpdateInput(rawInput);
+    const trimmedRawUrl = (rawInput.imageUrl ?? '').trim();
+    const resolvedImageUrl = isLegacyDataImageUrl(trimmedRawUrl)
+      ? await this.migrateLegacyImageToR2(trimmedRawUrl, 'updates', id)
+      : trimmedRawUrl;
+
+    if (resolvedImageUrl && !isValidImagePayloadFormat(resolvedImageUrl)) {
+      throw new Error(
+        'Supply update photos must be uploaded to Cloudflare R2 before linking in Firestore.',
+      );
+    }
+
+    const clean = sanitizeSupplyUpdateInput({...rawInput, imageUrl: resolvedImageUrl});
     const docPath = `supplyUpdates/${id}`;
     try {
       await updateDoc(doc(this.db, 'supplyUpdates', id), {
@@ -926,6 +1019,21 @@ export class FirebaseClient {
         imageAlt: clean.imageAlt,
         published: clean.published,
         updatedAt: serverTimestamp(),
+      });
+      const nowIso = new Date().toISOString();
+      this.publishedUpdates.update((current) => {
+        const existing = current.find((item) => item.id === id);
+        const others = current.filter((item) => item.id !== id);
+        if (!clean.published) {
+          return others;
+        }
+        const updated: SupplyUpdateRecord = {
+          id,
+          ...clean,
+          createdAtIso: existing?.createdAtIso ?? nowIso,
+          updatedAtIso: nowIso,
+        };
+        return [updated, ...others].sort((a, b) => b.updatedAtIso.localeCompare(a.updatedAtIso));
       });
       this.notifyServerCacheRefresh();
     } catch (error) {
@@ -941,6 +1049,7 @@ export class FirebaseClient {
     const docPath = `supplyUpdates/${id}`;
     try {
       await deleteDoc(doc(this.db, 'supplyUpdates', id));
+      this.publishedUpdates.update((current) => current.filter((item) => item.id !== id));
       this.notifyServerCacheRefresh();
     } catch (error) {
       this.handleFirestoreError(error, OperationType.DELETE, docPath);
@@ -954,7 +1063,18 @@ export class FirebaseClient {
       throw new Error('Administrator access is required to update page section content.');
     }
 
-    const clean = sanitizeSiteSectionImageInput(rawInput);
+    const rawUrl = (rawInput.imageUrl ?? '').trim();
+    const resolvedImageUrl = isLegacyDataImageUrl(rawUrl)
+      ? await this.migrateLegacyImageToR2(rawUrl, 'sections', rawInput.slotId)
+      : rawUrl;
+
+    if (resolvedImageUrl !== '' && !isValidImagePayloadFormat(resolvedImageUrl)) {
+      throw new Error(
+        'Section images must be uploaded to Cloudflare R2 before saving the link in Firestore.',
+      );
+    }
+
+    const clean = sanitizeSiteSectionImageInput({...rawInput, imageUrl: resolvedImageUrl});
     const docPath = `siteImages/${clean.slotId}`;
     try {
       await setDoc(doc(this.db, 'siteImages', clean.slotId), {
@@ -975,10 +1095,15 @@ export class FirebaseClient {
       this.handleFirestoreError(error, OperationType.WRITE, docPath);
     }
 
-    return {
+    const saved: SiteSectionImageRecord = {
       ...clean,
       updatedAtIso: new Date().toISOString(),
     };
+    this.siteImages.update((current) => ({
+      ...current,
+      [saved.slotId]: saved,
+    }));
+    return saved;
   }
 
   async resetSiteSectionImage(slotId: SiteImageSlotId): Promise<void> {
@@ -989,6 +1114,11 @@ export class FirebaseClient {
     const docPath = `siteImages/${slotId}`;
     try {
       await deleteDoc(doc(this.db, 'siteImages', slotId));
+      this.siteImages.update((current) => {
+        const next = {...current};
+        delete next[slotId];
+        return next;
+      });
       this.notifyServerCacheRefresh();
     } catch (error) {
       this.handleFirestoreError(error, OperationType.DELETE, docPath);

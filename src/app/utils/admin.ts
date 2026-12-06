@@ -37,7 +37,7 @@ export const MATERIAL_AVAILABILITY_LIMITS = {
   applicationItemMin: 2,
   applicationItemMax: 160,
   imageUrlMin: 5,
-  imageUrlMax: 900000,
+  imageUrlMax: 2048,
   imageAltMin: 2,
   imageAltMax: 220,
 } as const;
@@ -47,14 +47,17 @@ export const SUPPLY_UPDATE_LIMITS = {
   titleMax: 120,
   summaryMin: 10,
   summaryMax: 600,
-  imageUrlMax: 900000,
+  imageUrlMax: 2048,
   imageAltMax: 220,
 } as const;
 
 export const MATERIAL_AVAILABILITY_NOTE_MAX = MATERIAL_AVAILABILITY_LIMITS.noteMax;
 
 const IMAGE_URL_REGEX =
-  /^(\/assets\/[a-zA-Z0-9_\-/.]+|https:\/\/[^\s]+|data:image\/(jpeg|jpg|png|webp);base64,[a-zA-Z0-9+/=]+)$/;
+  /^(\/assets\/[a-zA-Z0-9_\-/.]+|\/api\/r2\/images\/(materials|updates|sections)\/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)|https:\/\/[^\s]+)$/;
+
+const LEGACY_DATA_IMAGE_REGEX =
+  /^data:image\/(jpeg|jpg|png|webp);base64,[a-zA-Z0-9+/=]+$/i;
 
 const LEGACY_ASSET_UPGRADE_MAP: Readonly<Record<string, string>> = {
   '/assets/images/hero_coconut_husks_1796486806787.jpg': SITE_IMAGES.heroHusks,
@@ -280,13 +283,23 @@ export function formatApplicationsText(applications: readonly string[]): string 
   return (applications ?? []).join('\n');
 }
 
+export function isLegacyDataImageUrl(imageUrl: string): boolean {
+  const trimmed = (imageUrl ?? '').trim();
+  return trimmed.length > 0 && LEGACY_DATA_IMAGE_REGEX.test(trimmed);
+}
+
 export function isValidImagePayloadFormat(imageUrl: string): boolean {
   const trimmed = (imageUrl ?? '').trim();
   return (
     trimmed.length >= MATERIAL_AVAILABILITY_LIMITS.imageUrlMin &&
     trimmed.length <= MATERIAL_AVAILABILITY_LIMITS.imageUrlMax &&
+    !trimmed.toLowerCase().startsWith('data:') &&
     IMAGE_URL_REGEX.test(trimmed)
   );
+}
+
+export function isRenderableSiteImageUrl(imageUrl: string): boolean {
+  return isValidImagePayloadFormat(imageUrl) || isLegacyDataImageUrl(imageUrl);
 }
 
 export function buildMaterialEditorSeed(slug: MaterialSlug): MaterialAvailabilityRecord {
@@ -565,7 +578,8 @@ export function validateSupplyUpdateInput(
 
   const rawImg = (input.imageUrl ?? '').trim();
   if (rawImg.length > 0 && !isValidImagePayloadFormat(rawImg)) {
-    errors.imageUrl = 'Uploaded image exceeds Firestore size limits or has an unsupported format.';
+    errors.imageUrl =
+      'Images must be uploaded to Cloudflare R2 (HTTPS R2 or /api/r2/images/ URL). Raw data URLs cannot be saved in Firestore.';
   }
 
   return {
@@ -680,7 +694,7 @@ export function resolveLiveSiteImages(
   const result = {} as Record<SiteImageSlotId, ResolvedSiteSectionImage>;
   for (const slot of SITE_IMAGE_SLOTS) {
     const saved = firestoreMap[slot.slotId];
-    const hasValidSavedImage = Boolean(saved && isValidImagePayloadFormat(saved.imageUrl));
+    const hasValidSavedImage = Boolean(saved && isRenderableSiteImageUrl(saved.imageUrl));
     const isSavedOptionalEmpty = Boolean(
       saved && slot.allowOptionalImage && saved.imageUrl === '',
     );
@@ -715,8 +729,14 @@ export function resolveLiveSiteImages(
   return result;
 }
 
-const SAFE_DATA_URL_TARGET_LENGTH = 860000;
-const PASSTHROUGH_IMAGE_MIME_TYPES = new Set([
+export interface PreparedR2ImageBlob {
+  blob: Blob;
+  contentType: 'image/jpeg' | 'image/png' | 'image/webp';
+}
+
+const R2_MAX_RAW_PASSTHROUGH_BYTES = 8 * 1024 * 1024;
+const R2_MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const ALLOWED_UPLOAD_MIME_TYPES = new Set([
   'image/jpeg',
   'image/jpg',
   'image/png',
@@ -783,110 +803,113 @@ function drawSteppedDownscale(
   return finalCanvas;
 }
 
-function encodeCanvasHighQuality(
+function canvasToBlobAsync(
   canvas: HTMLCanvasElement,
-  hasTransparency: boolean,
-  targetLimit: number,
-): string | null {
-  if (hasTransparency) {
-    const pngUrl = canvas.toDataURL('image/png');
-    if (pngUrl.length <= targetLimit) {
-      return pngUrl;
-    }
-  }
+  mimeType: 'image/webp' | 'image/jpeg' | 'image/png',
+  quality?: number,
+): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), mimeType, quality);
+  });
+}
 
-  for (const quality of [0.96, 0.92, 0.88, 0.84]) {
-    const webpUrl = canvas.toDataURL('image/webp', quality);
-    if (webpUrl.startsWith('data:image/webp;base64,') && webpUrl.length <= targetLimit) {
-      return webpUrl;
-    }
+export function dataUrlToImageBlob(dataUrl: string): PreparedR2ImageBlob {
+  const match = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([a-zA-Z0-9+/=]+)$/i.exec(
+    (dataUrl ?? '').trim(),
+  );
+  if (!match) {
+    throw new Error('Invalid legacy image data URL.');
   }
+  const rawMime = match[1].toLowerCase();
+  const contentType: 'image/jpeg' | 'image/png' | 'image/webp' =
+    rawMime === 'image/png'
+      ? 'image/png'
+      : rawMime === 'image/webp'
+        ? 'image/webp'
+        : 'image/jpeg';
 
-  if (!hasTransparency) {
-    for (const quality of [0.95, 0.92, 0.88, 0.84]) {
-      const jpegUrl = canvas.toDataURL('image/jpeg', quality);
-      if (jpegUrl.length <= targetLimit) {
-        return jpegUrl;
-      }
-    }
+  const binaryStr = atob(match[2]);
+  const bytes = new Uint8Array(binaryStr.length);
+  for (let i = 0; i < binaryStr.length; i++) {
+    bytes[i] = binaryStr.charCodeAt(i);
   }
-
-  return null;
+  return {
+    blob: new Blob([bytes], {type: contentType}),
+    contentType,
+  };
 }
 
 /**
- * Prepares an image selected from the administrator's device for Firestore storage
- * while preserving full crispness and resolution (zero recompression when already
- * within size/resolution limits; progressive multi-step high-quality WebP/JPEG otherwise).
+ * Prepares an image selected from the administrator's device for Cloudflare R2 upload.
+ * Keeps crisp full resolution for files <= 8 MB and <= 2560px; otherwise optimizes to WebP/JPEG Blob.
  */
-export async function compressImageFileToDataUrl(
+export async function prepareImageBlobForR2Upload(
   file: File,
-  maxDimension = 2200,
-): Promise<string> {
-  if (!file.type.startsWith('image/')) {
+  maxDimension = 2400,
+): Promise<PreparedR2ImageBlob> {
+  const mimeLower = file.type.toLowerCase();
+  if (!mimeLower.startsWith('image/')) {
     throw new Error('Please choose a valid image file (JPEG, PNG, or WebP).');
   }
 
-  const rawDataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ''));
-    reader.onerror = () => reject(new Error('Could not read the selected image file.'));
-    reader.readAsDataURL(file);
-  });
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const imgElement = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Could not decode the selected image file.'));
+      img.src = objectUrl;
+    });
 
-  const imgElement = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Could not decode the selected image file.'));
-    img.src = rawDataUrl;
-  });
+    const naturalWidth = imgElement.naturalWidth || imgElement.width || 1280;
+    const naturalHeight = imgElement.naturalHeight || imgElement.height || 960;
 
-  const naturalWidth = imgElement.naturalWidth || imgElement.width || 1280;
-  const naturalHeight = imgElement.naturalHeight || imgElement.height || 960;
-
-  // Preserve original quality losslessly when file is already within Firestore and display bounds
-  if (
-    PASSTHROUGH_IMAGE_MIME_TYPES.has(file.type.toLowerCase()) &&
-    isValidImagePayloadFormat(rawDataUrl) &&
-    rawDataUrl.length <= SAFE_DATA_URL_TARGET_LENGTH &&
-    Math.max(naturalWidth, naturalHeight) <= 2560
-  ) {
-    return rawDataUrl;
-  }
-
-  const isPng = file.type.toLowerCase() === 'image/png';
-  let baseWidth = naturalWidth;
-  let baseHeight = naturalHeight;
-  if (baseWidth > maxDimension || baseHeight > maxDimension) {
-    if (baseWidth >= baseHeight) {
-      baseHeight = Math.max(1, Math.round((baseHeight * maxDimension) / baseWidth));
-      baseWidth = maxDimension;
-    } else {
-      baseWidth = Math.max(1, Math.round((baseWidth * maxDimension) / baseHeight));
-      baseHeight = maxDimension;
-    }
-  }
-
-  for (const scale of [1, 0.86, 0.72, 0.58]) {
-    const targetWidth = Math.max(1, Math.round(baseWidth * scale));
-    const targetHeight = Math.max(1, Math.round(baseHeight * scale));
-    const canvas = drawSteppedDownscale(imgElement, targetWidth, targetHeight, !isPng);
-    const encoded = encodeCanvasHighQuality(canvas, isPng, SAFE_DATA_URL_TARGET_LENGTH);
-    if (encoded) {
-      return encoded;
+    if (
+      ALLOWED_UPLOAD_MIME_TYPES.has(mimeLower) &&
+      file.size <= R2_MAX_RAW_PASSTHROUGH_BYTES &&
+      Math.max(naturalWidth, naturalHeight) <= 2560
+    ) {
+      const normalizedMime: 'image/jpeg' | 'image/png' | 'image/webp' =
+        mimeLower === 'image/png'
+          ? 'image/png'
+          : mimeLower === 'image/webp'
+            ? 'image/webp'
+            : 'image/jpeg';
+      return {blob: file, contentType: normalizedMime};
     }
 
-    if (isPng) {
-      // Final transparent-to-white JPEG fallback only if high-quality WebP/PNG still exceeds Firestore ceiling
-      const opaqueCanvas = drawSteppedDownscale(imgElement, targetWidth, targetHeight, true);
-      const jpegFallback = encodeCanvasHighQuality(opaqueCanvas, false, SAFE_DATA_URL_TARGET_LENGTH);
-      if (jpegFallback) {
-        return jpegFallback;
+    const isPng = mimeLower === 'image/png';
+    let targetWidth = naturalWidth;
+    let targetHeight = naturalHeight;
+    if (targetWidth > maxDimension || targetHeight > maxDimension) {
+      if (targetWidth >= targetHeight) {
+        targetHeight = Math.max(1, Math.round((targetHeight * maxDimension) / targetWidth));
+        targetWidth = maxDimension;
+      } else {
+        targetWidth = Math.max(1, Math.round((targetWidth * maxDimension) / targetHeight));
+        targetHeight = maxDimension;
       }
     }
-  }
 
-  throw new Error('Selected image is too large for Firestore. Please choose a smaller photo.');
+    const canvas = drawSteppedDownscale(imgElement, targetWidth, targetHeight, !isPng);
+    const webpBlob = await canvasToBlobAsync(canvas, 'image/webp', 0.92);
+    if (webpBlob && webpBlob.size <= R2_MAX_UPLOAD_BYTES) {
+      return {blob: webpBlob, contentType: 'image/webp'};
+    }
+
+    const jpegBlob = await canvasToBlobAsync(
+      isPng ? drawSteppedDownscale(imgElement, targetWidth, targetHeight, true) : canvas,
+      'image/jpeg',
+      0.9,
+    );
+    if (jpegBlob && jpegBlob.size <= R2_MAX_UPLOAD_BYTES) {
+      return {blob: jpegBlob, contentType: 'image/jpeg'};
+    }
+
+    throw new Error('Selected image exceeds the 10 MB Cloudflare R2 upload limit.');
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export function computeInquiryMetrics(records: readonly PersistedInquiryRecord[]): InquiryMetrics {

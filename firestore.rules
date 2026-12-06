@@ -183,11 +183,12 @@ service cloud.firestore {
     function isValidImagePayload(img) {
       return img is string
         && img.size() >= 5
-        && img.size() <= 900000
+        && img.size() <= 2048
+        && !img.matches('^data:.*')
         && (
           img.matches('^/assets/[a-zA-Z0-9_\\-/\\.]+$') ||
-          img.matches('^https://[^\\s]+$') ||
-          img.matches('^data:image/(jpeg|jpg|png|webp);base64,[a-zA-Z0-9+/=]+$')
+          img.matches('^/api/r2/images/(materials|updates|sections)/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$') ||
+          img.matches('^https://[^\\s]+$')
         );
     }
 
