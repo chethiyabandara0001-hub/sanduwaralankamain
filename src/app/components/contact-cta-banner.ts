@@ -16,7 +16,7 @@ import {splitPipeParts} from '../utils/admin';
     >
       <div class="grid grid-cols-1 lg:grid-cols-12">
         <!-- Left 8-Column Dark Forest & Plantation Backdrop with Serif CTA -->
-        <div class="relative flex items-center overflow-hidden px-6 py-16 sm:px-10 lg:col-span-8 lg:px-16 lg:py-20 xl:px-24">
+        <div class="relative flex items-center overflow-hidden px-5 py-12 sm:px-10 sm:py-16 lg:col-span-8 lg:px-16 lg:py-20 xl:px-24">
           <img
             data-gsap="parallax-img"
             [src]="backgroundImage()"
@@ -25,14 +25,14 @@ import {splitPipeParts} from '../utils/admin';
             class="absolute inset-0 h-full w-full object-cover object-center"
           />
           <div
-            class="absolute inset-0 bg-gradient-to-r from-[#0F2618]/74 via-[#143320]/54 to-[#193D27]/28"
+            class="absolute inset-0 bg-gradient-to-r from-[#0F2618]/78 via-[#143320]/58 to-[#193D27]/34"
             aria-hidden="true"
           ></div>
 
           <div data-gsap="reveal" class="relative z-10 max-w-2xl">
             <h2
               id="contact-cta-heading"
-              class="font-[var(--font-display)] text-3xl font-bold leading-tight tracking-[-0.015em] !text-white sm:text-4xl lg:text-[2.6rem]"
+              class="font-[var(--font-display)] text-[1.85rem] font-bold leading-tight tracking-[-0.015em] !text-white sm:text-4xl lg:text-[2.6rem]"
             >
               {{ headlineParts()[0] }}
               @if (resolvedKicker()) {
@@ -40,14 +40,14 @@ import {splitPipeParts} from '../utils/admin';
               }
               {{ headlineParts()[1] }}
             </h2>
-            <p class="mt-3 max-w-xl text-base leading-relaxed text-white/95 sm:text-[17px]">
+            <p class="mt-3 max-w-xl text-sm leading-relaxed text-white/95 sm:text-[17px]">
               {{ resolvedSubtitle() }}
             </p>
 
             <div class="mt-7 flex flex-wrap items-center gap-4">
               <a
                 routerLink="/contact"
-                class="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-white px-7 py-2.5 text-sm font-bold text-[#1A241B] shadow-sm transition-colors duration-200 hover:bg-[#F1F4EC] whitespace-nowrap"
+                class="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-white px-7 py-2.5 text-sm font-bold text-[#1A241B] shadow-sm transition-colors duration-200 hover:bg-[#F1F4EC] sm:w-auto whitespace-nowrap"
               >
                 <span>{{ resolvedCtaLabel() }}</span>
                 <mat-icon class="!h-[17px] !w-[17px] !text-[17px] !leading-[17px]" aria-hidden="true">
@@ -58,9 +58,9 @@ import {splitPipeParts} from '../utils/admin';
           </div>
         </div>
 
-        <!-- Right 4-Column Botanical / Coconut Resource Detail Frame (100% Flush, Bright & Unobstructed) -->
+        <!-- Right 4-Column Botanical / Coconut Resource Detail Frame (Visible & Responsive on Mobile + Desktop) -->
         <div
-          class="relative hidden min-h-[260px] overflow-hidden border-l border-white/30 lg:col-span-4 lg:block"
+          class="relative h-44 overflow-hidden border-t border-white/25 sm:h-56 lg:col-span-4 lg:h-auto lg:min-h-[260px] lg:border-t-0 lg:border-l lg:border-white/30"
         >
           <img
             [src]="accentImage()"

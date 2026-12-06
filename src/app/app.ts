@@ -5,10 +5,11 @@ import {NavigationEnd, NavigationStart, Router, RouterOutlet} from '@angular/rou
 import {filter, map} from 'rxjs';
 import {SiteHeader} from './components/site-header';
 import {SiteFooter} from './components/site-footer';
+import {FloatingWhatsApp} from './components/floating-whatsapp';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SiteHeader, SiteFooter],
+  imports: [RouterOutlet, SiteHeader, SiteFooter, FloatingWhatsApp],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.css',

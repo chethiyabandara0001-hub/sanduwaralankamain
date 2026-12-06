@@ -44,14 +44,17 @@ interface PartnerFeedbackItem {
     >
       <!-- Right-Side Full-Bleed Hero Image with Smooth Left Diagonal Gradient Blend -->
       <div class="relative mx-auto max-w-[1440px] lg:min-h-[645px]">
-        <div data-gsap="hero-media" class="relative inset-y-0 right-0 w-full lg:absolute lg:w-[66%]">
+        <div
+          data-gsap="hero-media"
+          class="relative mx-4 mt-3 overflow-hidden rounded-3xl shadow-xs sm:mx-6 lg:absolute lg:inset-y-0 lg:right-0 lg:mx-0 lg:mt-0 lg:w-[66%] lg:rounded-none lg:shadow-none"
+        >
           <img
             #heroSlideImgEl
             [src]="activeHeroSlide().imageUrl"
             [alt]="activeHeroSlide().imageAlt"
             referrerpolicy="no-referrer"
             fetchpriority="high"
-            class="h-[340px] w-full object-cover object-center sm:h-[420px] lg:h-full"
+            class="h-[260px] w-full object-cover object-center sm:h-[380px] lg:h-full"
           />
           <!-- Clean Left-Edge Fade & Subtle Bottom Rim Only (No Smoky Haze) -->
           <div
@@ -86,13 +89,13 @@ interface PartnerFeedbackItem {
 
         <!-- Hero Content Container -->
         <div
-          class="relative z-10 mx-auto flex max-w-7xl flex-col justify-between px-6 pt-12 pb-16 lg:min-h-[645px] lg:px-10 lg:pt-16 lg:pb-24"
+          class="relative z-10 mx-auto flex max-w-7xl flex-col justify-between px-5 pt-7 pb-14 sm:px-6 sm:pt-10 sm:pb-16 lg:min-h-[645px] lg:px-10 lg:pt-16 lg:pb-24"
         >
-          <div class="max-w-xl pt-2 lg:pt-8">
+          <div class="max-w-xl pt-1 lg:pt-8">
             <h1
               id="hero-headline"
               data-gsap="hero-item"
-              class="font-[var(--font-display)] text-[clamp(2.4rem,4.3vw,3.85rem)] font-bold leading-[1.08] tracking-[-0.02em] text-[#1A241B]"
+              class="font-[var(--font-display)] text-[clamp(2.05rem,6.2vw,3.85rem)] font-bold leading-[1.08] tracking-[-0.02em] text-[#1A241B]"
             >
               {{ heroTitleParts()[0] }}
               <span class="block">
@@ -106,16 +109,19 @@ interface PartnerFeedbackItem {
 
             <p
               data-gsap="hero-item"
-              class="mt-5 max-w-md text-[15px] font-medium leading-relaxed text-[#3E4C40] sm:text-base"
+              class="mt-4 max-w-md text-[15px] font-medium leading-relaxed text-[#3E4C40] sm:mt-5 sm:text-base"
             >
               {{ siteImages()['home-hero'].subtitle }}
             </p>
 
             <!-- Hero CTAs: Primary Pill + Circular Play/Arrow Secondary Action -->
-            <div data-gsap="hero-item" class="mt-8 flex flex-wrap items-center gap-5">
+            <div
+              data-gsap="hero-item"
+              class="mt-6 flex flex-col items-stretch gap-3.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5"
+            >
               <a
                 routerLink="/products"
-                class="inline-flex min-h-[46px] items-center gap-2.5 rounded-full bg-[#1E5E2F] px-7 py-3 text-xs font-semibold text-white shadow-xs transition-colors duration-200 hover:bg-[#154922] whitespace-nowrap"
+                class="inline-flex min-h-[46px] items-center justify-center gap-2.5 rounded-full bg-[#1E5E2F] px-7 py-3 text-xs font-semibold text-white shadow-xs transition-colors duration-200 hover:bg-[#154922] whitespace-nowrap sm:justify-start"
               >
                 <span>{{ heroCtaParts()[0] }}</span>
                 <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
@@ -125,7 +131,7 @@ interface PartnerFeedbackItem {
 
               <a
                 routerLink="/process"
-                class="group inline-flex min-h-[46px] items-center gap-2.5 text-xs font-bold text-[#1A241B] transition-colors hover:text-[#1E5E2F] whitespace-nowrap"
+                class="group inline-flex min-h-[46px] items-center justify-center gap-2.5 text-xs font-bold text-[#1A241B] transition-colors hover:text-[#1E5E2F] whitespace-nowrap sm:justify-start"
               >
                 <span
                   class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#1E5E2F]/45 bg-white/90 text-[#1E5E2F] transition-colors group-hover:bg-[#1E5E2F] group-hover:text-white"
@@ -142,41 +148,41 @@ interface PartnerFeedbackItem {
           <!-- Bottom Row Inside Hero: 3 Trust Badges on Left + Slide Arrows on Right -->
           <div
             data-gsap="hero-item"
-            class="mt-12 flex flex-wrap items-center justify-between gap-6 pt-6 lg:mt-16"
+            class="mt-8 flex flex-col gap-5 pt-4 sm:mt-12 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-6 sm:pt-6 lg:mt-16"
           >
             <div
-              class="flex flex-wrap items-center gap-6 rounded-2xl border border-[#1A241B]/8 bg-white px-5 py-3 shadow-sm sm:gap-0 sm:divide-x sm:divide-[#1A241B]/15 sm:px-6"
+              class="grid grid-cols-1 gap-3.5 rounded-2xl border border-[#1A241B]/8 bg-white px-4 py-4 shadow-sm sm:flex sm:flex-wrap sm:items-center sm:gap-0 sm:divide-x sm:divide-[#1A241B]/15 sm:px-6 sm:py-3"
             >
               <div class="flex items-center gap-2.5 sm:pr-6">
-                <mat-icon class="!h-[22px] !w-[22px] !text-[22px] !text-[#1E5E2F]" aria-hidden="true">
+                <mat-icon class="!h-[22px] !w-[22px] !text-[22px] !text-[#1E5E2F] shrink-0" aria-hidden="true">
                   eco
                 </mat-icon>
-                <span class="max-w-[130px] text-xs font-bold leading-tight text-[#1A241B]">
+                <span class="text-xs font-bold leading-tight text-[#1A241B] sm:max-w-[130px]">
                   {{ heroTrustBadges()[0] }}
                 </span>
               </div>
 
               <div class="flex items-center gap-2.5 sm:px-6">
-                <mat-icon class="!h-[22px] !w-[22px] !text-[22px] !text-[#1E5E2F]" aria-hidden="true">
+                <mat-icon class="!h-[22px] !w-[22px] !text-[22px] !text-[#1E5E2F] shrink-0" aria-hidden="true">
                   verified_user
                 </mat-icon>
-                <span class="max-w-[130px] text-xs font-bold leading-tight text-[#1A241B]">
+                <span class="text-xs font-bold leading-tight text-[#1A241B] sm:max-w-[130px]">
                   {{ heroTrustBadges()[1] }}
                 </span>
               </div>
 
               <div class="flex items-center gap-2.5 sm:pl-6">
-                <mat-icon class="!h-[22px] !w-[22px] !text-[22px] !text-[#1E5E2F]" aria-hidden="true">
+                <mat-icon class="!h-[22px] !w-[22px] !text-[22px] !text-[#1E5E2F] shrink-0" aria-hidden="true">
                   local_shipping
                 </mat-icon>
-                <span class="max-w-[130px] text-xs font-bold leading-tight text-[#1A241B]">
+                <span class="text-xs font-bold leading-tight text-[#1A241B] sm:max-w-[130px]">
                   {{ heroTrustBadges()[2] }}
                 </span>
               </div>
             </div>
 
             <!-- Functional Hero Image Switcher Arrows (Bottom Right) -->
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center justify-end gap-2.5 sm:justify-start">
               <button
                 type="button"
                 (click)="prevHeroSlide()"
@@ -204,29 +210,29 @@ interface PartnerFeedbackItem {
     </section>
 
     <!-- 2. Rounded Sage-Cream 4-Pillar Strip (Taller & Overlapping Hero Bottom Edge) -->
-    <section aria-label="Core supply strengths" class="relative z-20 w-full bg-transparent pb-12 lg:pb-16">
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
+    <section aria-label="Core supply strengths" class="relative z-20 w-full bg-transparent pb-10 sm:pb-12 lg:pb-16">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <div
           data-gsap="stagger-group"
-          class="-mt-8 grid min-h-[152px] grid-cols-1 items-center gap-7 rounded-3xl border border-white/85 bg-[#F1F4EC] px-7 py-10 shadow-lg sm:-mt-10 sm:grid-cols-2 lg:-mt-12 lg:min-h-[178px] lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#1A241B]/12 lg:px-6 lg:py-12"
+          class="-mt-6 grid min-h-[152px] grid-cols-1 items-center gap-0 divide-y divide-[#1A241B]/10 rounded-3xl border border-white/85 bg-[#F1F4EC] px-5 py-4 shadow-lg sm:-mt-10 sm:grid-cols-2 sm:gap-7 sm:divide-y-0 sm:px-7 sm:py-10 lg:-mt-12 lg:min-h-[178px] lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#1A241B]/12 lg:px-6 lg:py-12"
         >
           @for (pillar of featureStripItems(); track $index) {
             <div
               data-gsap="stagger-item"
-              class="flex items-center gap-4 lg:px-6"
+              class="flex items-center gap-4 py-4 first:pt-2 last:pb-2 sm:py-0 lg:px-6"
             >
               <span
-                class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#E1EAD8] text-[#1E5E2F]"
+                class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#E1EAD8] text-[#1E5E2F] sm:h-14 sm:w-14"
               >
-                <mat-icon class="!h-[24px] !w-[24px] !text-[24px] !leading-[24px]" aria-hidden="true">
+                <mat-icon class="!h-[22px] !w-[22px] !text-[22px] !leading-[22px] sm:!h-[24px] sm:!w-[24px] sm:!text-[24px] sm:!leading-[24px]" aria-hidden="true">
                   {{ pillar.icon }}
                 </mat-icon>
               </span>
               <div>
-                <h2 class="font-[var(--font-display)] text-lg font-bold text-[#1A241B]">
+                <h2 class="font-[var(--font-display)] text-base font-bold text-[#1A241B] sm:text-lg">
                   {{ pillar.title }}
                 </h2>
-                <p class="mt-1.5 text-xs leading-relaxed text-[#4A554B] sm:text-[13px]">
+                <p class="mt-1 text-xs leading-relaxed text-[#4A554B] sm:mt-1.5 sm:text-[13px]">
                   {{ pillar.subtitle }}
                 </p>
               </div>
@@ -237,9 +243,9 @@ interface PartnerFeedbackItem {
     </section>
 
     <!-- 3. "Our Products — Discover Our Premium Range" Portrait Card Showcase (Matching Mockup Section 3) -->
-    <section aria-labelledby="materials-heading" class="w-full bg-[#FAF9F5] py-12 lg:py-20">
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+    <section aria-labelledby="materials-heading" class="w-full bg-[#FAF9F5] py-10 sm:py-12 lg:py-20">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+        <div class="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-8">
           <!-- Left Editorial Intro Column -->
           <div data-gsap="reveal" class="lg:col-span-4 lg:pr-4">
             <div class="flex items-center gap-2.5">
@@ -260,7 +266,7 @@ interface PartnerFeedbackItem {
               {{ siteImages()['home-products-intro'].subtitle }}
             </p>
 
-            <div class="mt-7">
+            <div class="mt-6 sm:mt-7">
               <a
                 routerLink="/products"
                 class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1E5E2F] px-6 py-2.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#154922] whitespace-nowrap"
@@ -273,10 +279,10 @@ interface PartnerFeedbackItem {
             </div>
           </div>
 
-          <!-- Right Portrait Cards Grid (Middle Two Cards Popped Out) -->
+          <!-- Right Portrait Cards Grid (2x2 on Mobile, Middle Two Popped Out on Desktop) -->
           <div
             data-gsap="stagger-group"
-            class="grid grid-cols-1 items-center gap-5 py-4 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-4"
+            class="grid grid-cols-2 items-center gap-3.5 py-2 sm:gap-5 sm:py-4 lg:col-span-8 lg:grid-cols-4"
           >
             @for (card of productRangeCards(); track card.slug; let slotIdx = $index) {
               <div
@@ -306,25 +312,25 @@ interface PartnerFeedbackItem {
                   />
                   <!-- Compact Bottom-Only Scrim so Top 62% of Photo is 100% Bright & Clear -->
                   <div
-                    class="pointer-events-none absolute inset-x-0 bottom-0 h-[38%] bg-gradient-to-t from-black/78 via-black/32 to-transparent"
+                    class="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-black/80 via-black/35 to-transparent sm:h-[38%]"
                     aria-hidden="true"
                   ></div>
 
-                  <div class="absolute inset-x-0 bottom-0 p-5 text-white">
+                  <div class="absolute inset-x-0 bottom-0 p-3.5 text-white sm:p-5">
                     @if (card.badge) {
-                      <span class="block text-[11px] font-medium text-white/80">
+                      <span class="block text-[10px] font-medium text-white/80 sm:text-[11px]">
                         {{ card.badge }}
                       </span>
                     }
                     <h3
-                      class="mt-0.5 font-[var(--font-display)] text-lg font-bold leading-snug !text-white"
+                      class="mt-0.5 font-[var(--font-display)] text-sm font-bold leading-snug !text-white sm:text-lg"
                     >
                       {{ card.title }}
                     </h3>
                     <span
-                      class="mt-2 inline-flex items-center text-white/90 transition-transform duration-200 group-hover:translate-x-1"
+                      class="mt-1.5 inline-flex items-center text-white/90 transition-transform duration-200 group-hover:translate-x-1 sm:mt-2"
                     >
-                      <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !leading-[18px]" aria-hidden="true">
+                      <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px] sm:!h-[18px] sm:!w-[18px] sm:!text-[18px] sm:!leading-[18px]" aria-hidden="true">
                         arrow_forward
                       </mat-icon>
                     </span>
@@ -338,9 +344,9 @@ interface PartnerFeedbackItem {
     </section>
 
     <!-- 4. "Why Choose Sanduwara Lanka? — Nature's Best. Our Promise." 3-Column Feature (Matching Mockup Section 4) -->
-    <section aria-labelledby="why-choose-heading" class="w-full bg-[#FAF9F5] py-14 lg:py-22">
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
+    <section aria-labelledby="why-choose-heading" class="w-full bg-[#FAF9F5] py-12 sm:py-14 lg:py-22">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+        <div class="grid grid-cols-1 items-center gap-9 sm:gap-10 lg:grid-cols-12 lg:gap-10">
           <!-- Left Column: Rounded Photo + Overlapping "100% Eco-Friendly" Floating Card -->
           <div data-gsap="photo" class="relative pb-6 lg:col-span-5">
             <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
@@ -355,7 +361,7 @@ interface PartnerFeedbackItem {
             <!-- Floating White "100% Eco-Friendly" Badge Card -->
             <div
               data-gsap="badge"
-              class="absolute right-4 -bottom-2 flex items-center gap-3.5 rounded-2xl border border-[#1A241B]/8 bg-white px-5 py-3.5 shadow-md sm:right-6"
+              class="absolute right-2 -bottom-2 flex items-center gap-3 rounded-2xl border border-[#1A241B]/8 bg-white px-4 py-3 shadow-md sm:right-6 sm:gap-3.5 sm:px-5 sm:py-3.5"
             >
               <span
                 class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F1F4EC] text-[#1E5E2F]"
@@ -365,7 +371,7 @@ interface PartnerFeedbackItem {
                 </mat-icon>
               </span>
               <div>
-                <p class="font-[var(--font-display)] text-xl font-bold leading-none text-[#1A241B] tabular-nums">
+                <p class="font-[var(--font-display)] text-lg font-bold leading-none text-[#1A241B] tabular-nums sm:text-xl">
                   {{ whyChooseBadgeParts()[0] }}
                 </p>
                 <p class="mt-1 text-xs font-bold text-[#1A241B]">
@@ -419,10 +425,10 @@ interface PartnerFeedbackItem {
             </div>
           </div>
 
-          <!-- Right Column: Vertical Highlights Stack with Hairline Divider -->
+          <!-- Right Column: Highlights Stack (3-across on Tablet, Vertical on Phone/Desktop) -->
           <div
             data-gsap="stagger-group"
-            class="space-y-6 border-t border-[#1A241B]/10 pt-8 lg:col-span-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8"
+            class="grid grid-cols-1 gap-5 border-t border-[#1A241B]/10 pt-8 sm:grid-cols-3 lg:col-span-3 lg:grid-cols-1 lg:gap-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8"
           >
             <div data-gsap="stagger-item" class="flex items-center gap-4">
               <span
@@ -479,10 +485,10 @@ interface PartnerFeedbackItem {
     <!-- 5. "Our Process — Careful Preparation, Lasting Value" 4-Image Showcase Row (Matching Mockup Section 5) -->
     <section
       aria-labelledby="process-heading"
-      class="w-full bg-gradient-to-br from-[#4BA3E3] via-[#3588CC] to-[#2871B5] py-14 text-white lg:py-20"
+      class="w-full bg-gradient-to-br from-[#4BA3E3] via-[#3588CC] to-[#2871B5] py-12 text-white sm:py-14 lg:py-20"
     >
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+        <div class="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-8">
           <!-- Left Editorial Column with White Outlined Pill Button -->
           <div data-gsap="reveal" class="lg:col-span-4 lg:pr-4">
             <div class="flex items-center gap-2.5">
@@ -503,7 +509,7 @@ interface PartnerFeedbackItem {
               {{ processSectionIntroParts()[2] }}
             </p>
 
-            <div class="mt-7">
+            <div class="mt-6 sm:mt-7">
               <a
                 routerLink="/process"
                 class="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-white/80 bg-white/10 px-6 py-2.5 text-xs font-bold text-white transition-colors duration-200 hover:bg-white hover:text-[#2367A6] whitespace-nowrap"
@@ -519,14 +525,14 @@ interface PartnerFeedbackItem {
           <!-- Right 2x2 Rounded Showcase Cards Grid (Connected to Live Firestore siteImages) -->
           <div
             data-gsap="stagger-group"
-            class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-2"
+            class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:col-span-8 lg:grid-cols-2"
           >
             @for (card of processGalleryCards(); track card.slotId) {
               <a
                 data-gsap="stagger-item"
                 [attr.data-gsap-hover]="'true'"
                 routerLink="/process"
-                class="group relative aspect-[16/11] min-h-[240px] w-full overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm sm:min-h-[265px]"
+                class="group relative aspect-[16/11] min-h-[205px] w-full overflow-hidden rounded-2xl bg-[#E5ECE0] shadow-sm sm:min-h-[265px] sm:rounded-3xl"
               >
                 <img
                   [src]="card.image"
@@ -535,10 +541,10 @@ interface PartnerFeedbackItem {
                   class="h-full w-full object-cover object-center"
                 />
                 <div
-                  class="pointer-events-none absolute inset-x-0 bottom-0 h-[38%] bg-gradient-to-t from-black/75 via-black/28 to-transparent"
+                  class="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-black/78 via-black/30 to-transparent sm:h-[38%]"
                   aria-hidden="true"
                 ></div>
-                <div class="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-white">
+                <div class="absolute inset-x-0 bottom-0 p-4 text-white sm:p-6">
                   <span class="text-xs font-semibold text-white/85 tabular-nums">
                     {{ card.stepLabel }}
                   </span>
@@ -554,13 +560,13 @@ interface PartnerFeedbackItem {
     </section>
 
     <!-- 6. Sage-Cream Client Trust & Supply Feedback Container (Matching Mockup Section 6) -->
-    <section aria-labelledby="feedback-heading" class="w-full bg-[#FAF9F5] pt-6 pb-16 lg:pb-24">
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
+    <section aria-labelledby="feedback-heading" class="w-full bg-[#FAF9F5] pt-8 pb-12 sm:pt-10 sm:pb-16 lg:pb-24">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
         <div
           data-gsap="reveal"
-          class="relative overflow-hidden rounded-3xl bg-[#F1F4EC] px-6 py-10 sm:px-10 lg:px-14 lg:py-12"
+          class="relative overflow-hidden rounded-3xl bg-[#F1F4EC] px-5 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12"
         >
-          <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          <div class="grid grid-cols-1 items-center gap-7 sm:gap-8 lg:grid-cols-12 lg:gap-10">
             <!-- Left Heading Column -->
             <div class="lg:col-span-5">
               <div class="flex items-center gap-2.5">
@@ -609,7 +615,7 @@ interface PartnerFeedbackItem {
               </div>
 
               <!-- Interactive Testimonial Switcher Buttons -->
-              <div class="flex shrink-0 items-center gap-2.5">
+              <div class="flex shrink-0 items-center justify-end gap-2.5 sm:justify-start">
                 <button
                   type="button"
                   (click)="prevFeedback()"

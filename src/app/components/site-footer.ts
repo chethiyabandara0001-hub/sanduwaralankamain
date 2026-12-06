@@ -13,8 +13,8 @@ import {buildWhatsAppUrl} from '../utils/inquiry';
   template: `
     <footer class="w-full border-t border-[#1A241B]/10 bg-[#FAF9F5] text-[#1A241B]">
       <!-- Main 4-Column Editorial & B2B Supplier Directory -->
-      <div class="mx-auto max-w-7xl px-6 pt-14 pb-12 lg:px-10 lg:pt-16 lg:pb-14">
-        <div class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+      <div class="mx-auto max-w-7xl px-5 pt-12 pb-10 sm:px-6 sm:pt-14 sm:pb-12 lg:px-10 lg:pt-16 lg:pb-14">
+        <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-10 lg:grid-cols-12 lg:gap-8">
           <!-- Column 1 (4 cols): Brand Identity, Mission & Direct Action Icons -->
           <div class="lg:col-span-4 lg:pr-6">
             <a routerLink="/" aria-label="Sanduwara Lanka Home" class="inline-flex">
@@ -210,7 +210,7 @@ import {buildWhatsAppUrl} from '../utils/inquiry';
       <!-- Bottom Copyright & Legal Bar -->
       <div class="border-t border-[#1A241B]/8 bg-[#F1F4EC]/75">
         <div
-          class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 py-5 text-xs text-[#4A554B] sm:flex-row lg:px-10"
+          class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-5 pt-5 pb-24 text-xs text-[#4A554B] sm:flex-row sm:px-6 sm:py-5 lg:px-10"
         >
           <p class="tabular-nums">
             © {{ business.copyrightYear }} {{ business.brandName }}. All rights reserved.

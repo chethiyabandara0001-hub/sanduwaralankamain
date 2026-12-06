@@ -23,9 +23,9 @@ import {splitPipeList, splitPipeParts} from '../utils/admin';
     <!-- Opening Header -->
     <section
       aria-labelledby="process-hero-heading"
-      class="w-full border-b border-[#1A241B]/8 bg-[#FAF9F5] py-14 lg:py-22"
+      class="w-full border-b border-[#1A241B]/8 bg-[#FAF9F5] py-10 sm:py-14 lg:py-22"
     >
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
         <div class="max-w-3xl">
           <div data-gsap="hero-item" class="flex items-center gap-2.5">
             <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
@@ -37,14 +37,14 @@ import {splitPipeList, splitPipeParts} from '../utils/admin';
           <h1
             id="process-hero-heading"
             data-gsap="hero-item"
-            class="mt-4 font-[var(--font-display)] text-[clamp(2.2rem,3.9vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#1A241B]"
+            class="mt-4 font-[var(--font-display)] text-[clamp(2rem,6vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#1A241B]"
           >
             {{ heroHeadlineParts()[0] }}
             <span class="italic font-semibold text-[#1E5E2F]">{{ heroHeadlineParts()[1] }}</span>
             {{ heroHeadlineParts()[2] }}
           </h1>
 
-          <p data-gsap="hero-item" class="mt-5 max-w-2xl text-[15px] leading-relaxed text-[#4A554B] sm:text-base">
+          <p data-gsap="hero-item" class="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#4A554B] sm:mt-5 sm:text-base">
             {{ siteImages()['process-cta-banner'].subtitle }}
           </p>
         </div>
@@ -55,11 +55,11 @@ import {splitPipeList, splitPipeParts} from '../utils/admin';
     <div class="w-full bg-[#FAF9F5]">
       @for (stage of liveSteps(); track stage.stepNumber; let i = $index) {
         <section
-          class="w-full py-16 lg:py-24"
+          class="w-full py-12 sm:py-16 lg:py-24"
           [class]="i % 2 === 1 ? 'bg-[#F1F4EC]' : 'bg-[#FAF9F5]'"
         >
-          <div class="mx-auto max-w-7xl px-6 lg:px-10">
-            <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
+          <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+            <div class="grid grid-cols-1 items-center gap-8 sm:gap-12 lg:grid-cols-12 lg:gap-14">
               <div data-gsap="reveal" class="lg:col-span-6" [class.lg:order-2]="i % 2 === 1">
                 <div class="flex items-center gap-3">
                   <span
@@ -74,7 +74,7 @@ import {splitPipeList, splitPipeParts} from '../utils/admin';
                 </div>
 
                 <h2
-                  class="mt-5 font-[var(--font-display)] text-3xl font-bold tracking-[-0.02em] text-[#1A241B] sm:text-4xl"
+                  class="mt-4 font-[var(--font-display)] text-3xl font-bold tracking-[-0.02em] text-[#1A241B] sm:mt-5 sm:text-4xl"
                 >
                   {{ stage.title }}
                 </h2>
@@ -118,10 +118,10 @@ import {splitPipeList, splitPipeParts} from '../utils/admin';
     <!-- Quotation Workflow Expectations Band -->
     <section
       aria-labelledby="quotation-flow-heading"
-      class="w-full bg-[#FAF9F5] py-14 lg:py-20"
+      class="w-full bg-[#FAF9F5] py-10 sm:py-14 lg:py-20"
     >
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="rounded-3xl bg-[#F1F4EC] p-8 sm:p-10 lg:p-14">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+        <div class="rounded-3xl bg-[#F1F4EC] p-6 sm:p-10 lg:p-14">
           <div data-gsap="reveal" class="max-w-2xl">
             <div class="flex items-center gap-2.5">
               <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
@@ -139,9 +139,9 @@ import {splitPipeList, splitPipeParts} from '../utils/admin';
 
           <ol
             data-gsap="stagger-group"
-            class="mt-10 grid grid-cols-1 gap-8 border-t border-[#1A241B]/10 pt-9 md:grid-cols-3 md:gap-10"
+            class="mt-8 grid grid-cols-1 gap-5 border-t border-[#1A241B]/10 pt-7 sm:mt-10 sm:gap-8 sm:pt-9 md:grid-cols-3 md:gap-10"
           >
-            <li data-gsap="stagger-item" class="rounded-2xl bg-white p-6">
+            <li data-gsap="stagger-item" class="rounded-2xl bg-white p-5 sm:p-6">
               <span class="font-[var(--font-display)] text-sm font-bold text-[#1E5E2F] tabular-nums">
                 Step 01
               </span>
@@ -154,7 +154,7 @@ import {splitPipeList, splitPipeParts} from '../utils/admin';
               </p>
             </li>
 
-            <li data-gsap="stagger-item" class="rounded-2xl bg-white p-6">
+            <li data-gsap="stagger-item" class="rounded-2xl bg-white p-5 sm:p-6">
               <span class="font-[var(--font-display)] text-sm font-bold text-[#1E5E2F] tabular-nums">
                 Step 02
               </span>
@@ -167,7 +167,7 @@ import {splitPipeList, splitPipeParts} from '../utils/admin';
               </p>
             </li>
 
-            <li data-gsap="stagger-item" class="rounded-2xl bg-white p-6">
+            <li data-gsap="stagger-item" class="rounded-2xl bg-white p-5 sm:p-6">
               <span class="font-[var(--font-display)] text-sm font-bold text-[#1E5E2F] tabular-nums">
                 Step 03
               </span>
@@ -181,10 +181,10 @@ import {splitPipeList, splitPipeParts} from '../utils/admin';
             </li>
           </ol>
 
-          <div data-gsap="reveal" class="mt-9">
+          <div data-gsap="reveal" class="mt-7 sm:mt-9">
             <a
               routerLink="/contact"
-              class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1E5E2F] px-7 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#154922] whitespace-nowrap"
+              class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#1E5E2F] px-7 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#154922] whitespace-nowrap sm:w-auto"
             >
               <span>{{ siteImages()['process-cta-banner'].ctaLabel }}</span>
               <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">

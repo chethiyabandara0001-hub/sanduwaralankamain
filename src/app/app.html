@@ -1,5 +1,5 @@
 <div
-  class="flex min-h-screen flex-col text-[#102C3F]"
+  class="flex min-h-screen flex-col overflow-x-hidden text-[#102C3F]"
   [class]="isAdminShell() ? 'bg-[#F6FAFC]' : 'bg-white'"
 >
   @if (!isAdminShell()) {
@@ -10,5 +10,6 @@
   </main>
   @if (!isAdminShell()) {
     <app-site-footer />
+    <app-floating-whatsapp />
   }
 </div>

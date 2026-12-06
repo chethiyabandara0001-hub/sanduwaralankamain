@@ -23,10 +23,10 @@ import {splitPipeParts} from '../utils/admin';
     <!-- Editorial Split Hero -->
     <section
       aria-labelledby="about-hero-heading"
-      class="w-full overflow-hidden bg-[#FAF9F5] py-14 lg:py-22"
+      class="w-full overflow-hidden bg-[#FAF9F5] py-10 sm:py-14 lg:py-22"
     >
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+        <div class="grid grid-cols-1 items-center gap-9 sm:gap-12 lg:grid-cols-12 lg:gap-14">
           <div class="lg:col-span-6">
             <div data-gsap="hero-item" class="flex items-center gap-2.5">
               <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
@@ -38,21 +38,24 @@ import {splitPipeParts} from '../utils/admin';
             <h1
               id="about-hero-heading"
               data-gsap="hero-item"
-              class="mt-4 font-[var(--font-display)] text-[clamp(2.2rem,3.9vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#1A241B]"
+              class="mt-4 font-[var(--font-display)] text-[clamp(2rem,6vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#1A241B]"
             >
               {{ aboutHeroHeadlineParts()[0] }}
               <span class="italic font-semibold text-[#1E5E2F]">{{ aboutHeroHeadlineParts()[1] }}</span>
               {{ aboutHeroHeadlineParts()[2] }}
             </h1>
 
-            <p data-gsap="hero-item" class="mt-5 text-[15px] leading-relaxed text-[#4A554B] sm:text-base">
+            <p data-gsap="hero-item" class="mt-4 text-[15px] leading-relaxed text-[#4A554B] sm:mt-5 sm:text-base">
               {{ siteImages()['about-hero'].subtitle }}
             </p>
 
-            <div data-gsap="hero-item" class="mt-8 flex flex-wrap items-center gap-4">
+            <div
+              data-gsap="hero-item"
+              class="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
+            >
               <a
                 routerLink="/contact"
-                class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1E5E2F] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#154922] whitespace-nowrap"
+                class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#1E5E2F] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#154922] whitespace-nowrap sm:w-auto"
               >
                 <span>{{ siteImages()['about-hero'].ctaLabel }}</span>
                 <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
@@ -61,7 +64,7 @@ import {splitPipeParts} from '../utils/admin';
               </a>
               <a
                 routerLink="/products"
-                class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1E5E2F]/45 bg-white px-6 py-2.5 text-xs font-bold text-[#1A241B] transition-colors hover:bg-[#1E5E2F] hover:text-white whitespace-nowrap"
+                class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#1E5E2F]/45 bg-white px-6 py-2.5 text-xs font-bold text-[#1A241B] transition-colors hover:bg-[#1E5E2F] hover:text-white whitespace-nowrap sm:w-auto"
               >
                 <span>Explore Our Products</span>
               </a>
@@ -81,7 +84,7 @@ import {splitPipeParts} from '../utils/admin';
 
             <div
               data-gsap="badge"
-              class="absolute right-4 -bottom-1 flex items-center gap-3.5 rounded-2xl border border-[#1A241B]/8 bg-white px-5 py-3.5 shadow-md sm:right-6"
+              class="absolute right-2 -bottom-1 flex items-center gap-3 rounded-2xl border border-[#1A241B]/8 bg-white px-4 py-3 shadow-md sm:right-6 sm:gap-3.5 sm:px-5 sm:py-3.5"
             >
               <span
                 class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F1F4EC] text-[#1E5E2F]"
@@ -105,9 +108,9 @@ import {splitPipeParts} from '../utils/admin';
     </section>
 
     <!-- What Guides Our Supply (Rounded Sage-Cream Feature Container) -->
-    <section aria-labelledby="pillars-heading" class="w-full bg-[#FAF9F5] py-14 lg:py-20">
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="rounded-3xl bg-[#F1F4EC] p-8 sm:p-10 lg:p-14">
+    <section aria-labelledby="pillars-heading" class="w-full bg-[#FAF9F5] py-10 sm:py-14 lg:py-20">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+        <div class="rounded-3xl bg-[#F1F4EC] p-6 sm:p-10 lg:p-14">
           <div data-gsap="reveal" class="max-w-2xl">
             <div class="flex items-center gap-2.5">
               <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
@@ -129,10 +132,10 @@ import {splitPipeParts} from '../utils/admin';
 
           <div
             data-gsap="stagger-group"
-            class="mt-12 grid grid-cols-1 gap-8 border-t border-[#1A241B]/10 pt-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#1A241B]/10"
+            class="mt-9 grid grid-cols-1 gap-6 divide-y divide-[#1A241B]/10 border-t border-[#1A241B]/10 pt-8 sm:grid-cols-2 sm:gap-8 sm:divide-y-0 lg:mt-12 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#1A241B]/10 lg:pt-10"
           >
             @for (item of pillars; track item.id) {
-              <div data-gsap="stagger-item" class="lg:px-6 first:lg:pl-0 last:lg:pr-0">
+              <div data-gsap="stagger-item" class="pt-6 first:pt-0 sm:pt-0 lg:px-6 first:lg:pl-0 last:lg:pr-0">
                 <span
                   class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#E1EAD8] text-[#1E5E2F]"
                 >
@@ -154,9 +157,9 @@ import {splitPipeParts} from '../utils/admin';
     </section>
 
     <!-- Resource Utilization Editorial Band -->
-    <section aria-labelledby="about-sustainability-heading" class="w-full bg-[#FAF9F5] py-14 lg:py-22">
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
+    <section aria-labelledby="about-sustainability-heading" class="w-full bg-[#FAF9F5] py-12 sm:py-14 lg:py-22">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+        <div class="grid grid-cols-1 items-center gap-9 sm:gap-12 lg:grid-cols-12 lg:gap-14">
           <div data-gsap="photo" class="relative pb-5 lg:col-span-5">
             <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
               <img
@@ -169,7 +172,7 @@ import {splitPipeParts} from '../utils/admin';
 
             <div
               data-gsap="badge"
-              class="absolute right-4 -bottom-1 flex items-center gap-3 rounded-2xl border border-[#1A241B]/8 bg-white px-4 py-3 shadow-md sm:right-6"
+              class="absolute right-2 -bottom-1 flex items-center gap-3 rounded-2xl border border-[#1A241B]/8 bg-white px-4 py-3 shadow-md sm:right-6"
             >
               <span
                 class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F1F4EC] text-[#1E5E2F]"
@@ -208,7 +211,7 @@ import {splitPipeParts} from '../utils/admin';
 
             <div
               data-gsap="stagger-group"
-              class="mt-9 grid grid-cols-1 gap-6 border-t border-[#1A241B]/10 pt-8 sm:grid-cols-3"
+              class="mt-8 grid grid-cols-1 gap-4 border-t border-[#1A241B]/10 pt-7 sm:mt-9 sm:grid-cols-3 sm:gap-6 sm:pt-8"
             >
               @for (stage of liveSequence(); track stage.step) {
                 <div

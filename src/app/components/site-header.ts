@@ -1,7 +1,9 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
 import {RouterLink, RouterLinkActive} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
+import {BUSINESS_INFO} from '../data/catalog';
 import {FirebaseClient} from '../services/firebase';
+import {buildWhatsAppUrl} from '../utils/inquiry';
 import {BrandMark} from './brand-mark';
 
 interface NavLinkItem {
@@ -25,7 +27,7 @@ interface NavLinkItem {
         class="pointer-events-none absolute top-0 left-0 h-[2.5px] w-full origin-left scale-x-0 bg-[#1E5E2F]"
       ></div>
       <div
-        class="mx-auto flex h-20 max-w-7xl items-center justify-between gap-8 px-6 lg:h-[88px] lg:px-10"
+        class="mx-auto flex h-[74px] max-w-7xl items-center justify-between gap-4 px-4 sm:h-20 sm:gap-8 sm:px-6 lg:h-[88px] lg:px-10"
       >
         <!-- Zone 1: Brand Mark -->
         <a
@@ -76,7 +78,7 @@ interface NavLinkItem {
           [attr.aria-expanded]="mobileMenuOpen()"
           aria-controls="mobile-nav-panel"
           [attr.aria-label]="mobileMenuOpen() ? 'Close navigation menu' : 'Open navigation menu'"
-          class="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#1A241B] transition-colors hover:bg-[#E5ECE0] md:hidden"
+          class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1A241B]/10 bg-white text-[#1A241B] shadow-xs transition-colors hover:bg-[#E5ECE0] md:hidden"
         >
           <mat-icon aria-hidden="true">{{ mobileMenuOpen() ? 'close' : 'menu' }}</mat-icon>
         </button>
@@ -85,32 +87,64 @@ interface NavLinkItem {
       @if (mobileMenuOpen()) {
         <div
           id="mobile-nav-panel"
-          class="border-t border-[#1A241B]/8 bg-[#FAF9F5] px-6 pb-6 pt-4 md:hidden"
+          class="border-t border-[#1A241B]/8 bg-[#FAF9F5] px-5 pb-6 pt-3 shadow-lg md:hidden"
         >
-          <nav aria-label="Mobile navigation" class="flex flex-col">
-            @for (item of navItems; track item.path) {
+          <nav aria-label="Mobile navigation" class="flex flex-col divide-y divide-[#1A241B]/8">
+            @for (item of navItems; track item.path; let idx = $index) {
               <a
                 [routerLink]="item.path"
-                routerLinkActive="text-[#1E5E2F] font-semibold"
+                routerLinkActive="text-[#1E5E2F] font-bold"
                 [routerLinkActiveOptions]="{exact: item.exact}"
                 (click)="closeMenu()"
-                class="flex min-h-[46px] items-center border-b border-[#1A241B]/6 text-base font-medium text-[#1A241B] transition-colors hover:text-[#1E5E2F]"
+                class="flex min-h-[50px] items-center justify-between text-base font-medium text-[#1A241B] transition-colors hover:text-[#1E5E2F]"
               >
-                {{ item.label }}
+                <span class="flex items-center gap-3">
+                  <span class="font-mono text-xs font-semibold text-[#1E5E2F]/70 tabular-nums">
+                    0{{ idx + 1 }}
+                  </span>
+                  <span>{{ item.label }}</span>
+                </span>
+                <mat-icon class="!h-[18px] !w-[18px] !text-[18px] text-[#4A554B]" aria-hidden="true">
+                  chevron_right
+                </mat-icon>
               </a>
             }
           </nav>
-          <div class="mt-5">
+
+          <div class="mt-5 space-y-3">
             <a
               routerLink="/contact"
               (click)="closeMenu()"
-              class="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#1E5E2F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#154922]"
+              class="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#1E5E2F] px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#154922]"
             >
               <span>{{ headerCtaLabel() }}</span>
               <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !leading-[18px]" aria-hidden="true">
                 arrow_forward
               </mat-icon>
             </a>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <a
+                [href]="'tel:+' + business.phoneE164"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#1A241B]/12 bg-white px-3 text-xs font-bold text-[#1A241B]"
+              >
+                <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !text-[#1E5E2F]" aria-hidden="true">
+                  call
+                </mat-icon>
+                <span class="tabular-nums">{{ business.phoneDisplay }}</span>
+              </a>
+              <a
+                [href]="whatsAppHref"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#1E5E2F]/25 bg-[#F1F4EC] px-3 text-xs font-bold text-[#1E5E2F]"
+              >
+                <mat-icon class="!h-[16px] !w-[16px] !text-[16px]" aria-hidden="true">
+                  chat
+                </mat-icon>
+                <span>WhatsApp</span>
+              </a>
+            </div>
           </div>
         </div>
       }
@@ -119,6 +153,12 @@ interface NavLinkItem {
 })
 export class SiteHeader {
   private readonly firebase = inject(FirebaseClient);
+
+  protected readonly business = BUSINESS_INFO;
+  protected readonly whatsAppHref = buildWhatsAppUrl(
+    BUSINESS_INFO.whatsappE164,
+    'Hello Sanduwara Lanka, I would like to request a quotation.',
+  );
 
   protected readonly navItems: NavLinkItem[] = [
     {label: 'Home', path: '/', exact: true},

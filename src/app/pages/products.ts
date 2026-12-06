@@ -36,9 +36,9 @@ type ProductFilter = 'all' | MaterialSlug;
     <!-- Opening Editorial Header Band -->
     <section
       aria-labelledby="products-hero-heading"
-      class="w-full border-b border-[#1A241B]/8 bg-[#FAF9F5] py-14 lg:py-22"
+      class="w-full border-b border-[#1A241B]/8 bg-[#FAF9F5] py-10 sm:py-14 lg:py-22"
     >
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
         <div class="max-w-3xl">
           <div data-gsap="hero-item" class="flex items-center gap-2.5">
             <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
@@ -50,7 +50,7 @@ type ProductFilter = 'all' | MaterialSlug;
           <h1
             id="products-hero-heading"
             data-gsap="hero-item"
-            class="mt-4 font-[var(--font-display)] text-[clamp(2.2rem,3.9vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#1A241B]"
+            class="mt-4 font-[var(--font-display)] text-[clamp(2rem,6vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#1A241B]"
           >
             {{ heroHeadlineParts()[0] }}
             <span class="italic font-semibold text-[#1E5E2F]">{{ heroHeadlineParts()[1] }}</span>
@@ -59,25 +59,25 @@ type ProductFilter = 'all' | MaterialSlug;
 
           <p
             data-gsap="hero-item"
-            class="mt-5 max-w-2xl text-[15px] leading-relaxed text-[#4A554B] sm:text-base"
+            class="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#4A554B] sm:mt-5 sm:text-base"
           >
             {{ siteImages()['products-cta-banner'].subtitle }}
           </p>
         </div>
 
-        <!-- Functional Filter Bar (Synced with Live Firestore Materials) -->
+        <!-- Functional Filter Bar (Swipeable on Phone, Wrapped on Desktop) -->
         <div
           data-gsap="hero-item"
           role="group"
           aria-label="Filter materials"
-          class="mt-9 flex flex-wrap items-center gap-2.5 border-t border-[#1A241B]/10 pt-6"
+          class="mt-7 flex gap-2 overflow-x-auto border-t border-[#1A241B]/10 pt-5 pb-1 sm:mt-9 sm:flex-wrap sm:items-center sm:gap-2.5 sm:overflow-visible sm:pt-6 sm:pb-0"
         >
           @for (tab of filterTabs(); track tab.value) {
             <button
               type="button"
               (click)="selectFilter(tab.value)"
               [attr.aria-pressed]="activeFilter() === tab.value"
-              class="min-h-[40px] rounded-full px-5 py-2 text-xs font-bold transition-colors duration-200 whitespace-nowrap"
+              class="min-h-[40px] shrink-0 rounded-full px-5 py-2 text-xs font-bold transition-colors duration-200 whitespace-nowrap"
               [class]="
                 activeFilter() === tab.value
                   ? 'bg-[#1E5E2F] text-white shadow-xs'
@@ -97,11 +97,11 @@ type ProductFilter = 'all' | MaterialSlug;
         <section
           data-gsap-filter-item
           [id]="material.slug"
-          class="w-full py-16 lg:py-24"
+          class="w-full py-12 sm:py-16 lg:py-24"
           [class]="i % 2 === 1 ? 'bg-[#F1F4EC]' : 'bg-[#FAF9F5]'"
         >
-          <div class="mx-auto max-w-7xl px-6 lg:px-10">
-            <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+          <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+            <div class="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-14">
               <!-- Image Column (Renders Device-Uploaded Firestore Image or Asset) -->
               <div
                 data-gsap="photo"
@@ -121,7 +121,7 @@ type ProductFilter = 'all' | MaterialSlug;
                 <!-- Floating Badge Card Overlapping Corner (Matching Mockup Card Motif) -->
                 <div
                   data-gsap="badge"
-                  class="absolute right-4 -bottom-1 flex items-center gap-3 rounded-2xl border border-[#1A241B]/8 bg-white px-4 py-3 shadow-md sm:right-6"
+                  class="absolute right-2 -bottom-1 flex items-center gap-3 rounded-2xl border border-[#1A241B]/8 bg-white px-4 py-3 shadow-md sm:right-6"
                 >
                   <span
                     class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F1F4EC] text-[#1E5E2F]"
@@ -202,11 +202,11 @@ type ProductFilter = 'all' | MaterialSlug;
                   </p>
                 }
 
-                <div class="mt-7 flex flex-wrap items-center gap-3.5">
+                <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
                   <a
                     routerLink="/contact"
                     [queryParams]="{product: material.slug}"
-                    class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1E5E2F] px-6 py-2.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#154922] whitespace-nowrap"
+                    class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#1E5E2F] px-6 py-2.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#154922] whitespace-nowrap sm:w-auto"
                   >
                     <span>{{ siteImages()['products-cta-banner'].ctaLabel }} · {{ material.name }}</span>
                     <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
@@ -218,7 +218,7 @@ type ProductFilter = 'all' | MaterialSlug;
                     [href]="whatsAppForMaterial(material.name)"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1E5E2F]/45 bg-white px-5 py-2.5 text-xs font-bold text-[#1A241B] transition-colors duration-200 hover:bg-[#1E5E2F] hover:text-white whitespace-nowrap"
+                    class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#1E5E2F]/45 bg-white px-5 py-2.5 text-xs font-bold text-[#1A241B] transition-colors duration-200 hover:bg-[#1E5E2F] hover:text-white whitespace-nowrap sm:w-auto"
                   >
                     <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
                       chat
@@ -237,9 +237,9 @@ type ProductFilter = 'all' | MaterialSlug;
     @if (visibleUpdates().length > 0) {
       <section
         aria-labelledby="live-supply-updates-heading"
-        class="w-full border-t border-[#1A241B]/8 bg-[#FAF9F5] py-16 lg:py-20"
+        class="w-full border-t border-[#1A241B]/8 bg-[#FAF9F5] py-12 sm:py-16 lg:py-20"
       >
-        <div class="mx-auto max-w-7xl px-6 lg:px-10">
+        <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
           <div class="max-w-2xl">
             <div class="flex items-center gap-2.5">
               <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
@@ -294,11 +294,11 @@ type ProductFilter = 'all' | MaterialSlug;
     <!-- Sage-Cream Supply Clarity Band -->
     <section
       aria-labelledby="supply-clarity-heading"
-      class="w-full bg-[#FAF9F5] py-12 lg:py-16"
+      class="w-full bg-[#FAF9F5] py-10 sm:py-12 lg:py-16"
     >
-      <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div data-gsap="reveal" class="rounded-3xl bg-[#F1F4EC] px-6 py-10 sm:px-10 lg:px-14">
-          <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+        <div data-gsap="reveal" class="rounded-3xl bg-[#F1F4EC] px-5 py-8 sm:px-10 sm:py-10 lg:px-14">
+          <div class="grid grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-12">
             <div class="lg:col-span-8">
               <div class="flex items-center gap-2.5">
                 <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
@@ -319,7 +319,7 @@ type ProductFilter = 'all' | MaterialSlug;
             <div class="flex flex-wrap gap-4 lg:col-span-4 lg:justify-end">
               <a
                 routerLink="/process"
-                class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1E5E2F]/55 bg-white px-6 py-2.5 text-xs font-bold text-[#1A241B] transition-colors hover:bg-[#1E5E2F] hover:text-white whitespace-nowrap"
+                class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#1E5E2F]/55 bg-white px-6 py-2.5 text-xs font-bold text-[#1A241B] transition-colors hover:bg-[#1E5E2F] hover:text-white whitespace-nowrap sm:w-auto"
               >
                 <span>See Our Process</span>
                 <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">

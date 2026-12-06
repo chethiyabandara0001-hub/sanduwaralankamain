@@ -5,13 +5,13 @@ import {FirebaseClient} from '../services/firebase';
   selector: 'app-brand-mark',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span class="inline-flex items-center gap-3.5 whitespace-nowrap shrink-0">
+    <span class="inline-flex items-center gap-2.5 sm:gap-3.5 whitespace-nowrap shrink-0">
       <span
         class="inline-flex items-center justify-center overflow-hidden rounded-full shadow-xs shrink-0"
         [class]="
           size() === 'lg'
-            ? 'h-16 w-16 sm:h-[68px] sm:w-[68px]'
-            : 'h-13 w-13 sm:h-14 sm:w-14 lg:h-[60px] lg:w-[60px]'
+            ? 'h-14 w-14 sm:h-16 sm:w-16 lg:h-[68px] lg:w-[68px]'
+            : 'h-11 w-11 sm:h-14 sm:w-14 lg:h-[60px] lg:w-[60px]'
         "
       >
         <img
@@ -23,12 +23,12 @@ import {FirebaseClient} from '../services/firebase';
       </span>
       <span class="flex flex-col leading-none">
         <span
-          class="font-[var(--font-display)] text-[1.3rem] font-bold tracking-[-0.02em] text-[#1A241B] sm:text-[1.42rem]"
+          class="font-[var(--font-display)] text-[1.12rem] font-bold tracking-[-0.02em] text-[#1A241B] sm:text-[1.35rem] lg:text-[1.42rem]"
         >
           {{ brandParts().primary }}<span class="text-[#1E5E2F]"> {{ brandParts().accent }}</span>
         </span>
         @if (showTagline()) {
-          <span class="mt-1.5 font-[var(--font-sans)] text-[11.5px] font-medium tracking-[0.01em] text-[#4A554B]">
+          <span class="mt-1 font-[var(--font-sans)] text-[10.5px] font-medium tracking-[0.01em] text-[#4A554B] sm:mt-1.5 sm:text-[11.5px]">
             {{ logoSlot().subtitle }}
           </span>
         }
