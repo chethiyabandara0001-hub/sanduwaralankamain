@@ -40,7 +40,7 @@ import {GsapMotion} from '../services/gsap-motion';
       aria-labelledby="contact-page-heading"
       class="w-full bg-[#FAF9F5] py-10 sm:py-14 lg:py-22"
     >
-      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+      <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div class="grid grid-cols-1 items-start gap-9 sm:gap-12 lg:grid-cols-12 lg:gap-14">
           <!-- Left Column: Direct Business Communication & Visual -->
           <div class="lg:col-span-5">

@@ -1707,20 +1707,40 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                         <div
                           class="mt-4 overflow-hidden rounded-xl border border-[#102C3F]/10 bg-[#F6FAFC]"
                         >
-                          <img
-                            [src]="slot.imageUrl"
-                            [alt]="slot.imageAlt"
-                            referrerpolicy="no-referrer"
-                            class="aspect-16/9 w-full object-cover"
-                            [class]="
-                              slot.slotId === 'brand-logo'
-                                ? 'object-contain p-4 bg-white'
-                                : 'object-cover'
-                            "
-                          />
+                          @if (slot.imageUrl) {
+                            <img
+                              [src]="slot.imageUrl"
+                              [alt]="slot.imageAlt"
+                              referrerpolicy="no-referrer"
+                              class="aspect-16/9 w-full object-cover"
+                              [class]="
+                                slot.slotId === 'brand-logo'
+                                  ? 'object-contain p-4 bg-white'
+                                  : 'object-cover'
+                              "
+                            />
+                          } @else {
+                            <div
+                              class="flex aspect-16/9 flex-col items-center justify-center bg-[#FAF9F5] p-6 text-center"
+                            >
+                              <mat-icon
+                                class="!h-[30px] !w-[30px] !text-[30px] !text-[#4A687C]/70"
+                                aria-hidden="true"
+                              >
+                                wallpaper
+                              </mat-icon>
+                              <p class="mt-2 text-xs font-semibold text-[#102C3F]">
+                                No background image set
+                              </p>
+                              <p class="mt-0.5 text-[11px] text-[#4A687C]">
+                                Upload a photo or choose a quick preset below to add a section
+                                background.
+                              </p>
+                            </div>
+                          }
                         </div>
 
-                        <!-- Upload Photo from Device + Reset -->
+                        <!-- Upload Photo from Device + Remove / Reset -->
                         <div class="mt-4 flex flex-wrap items-center gap-2.5">
                           <label
                             [for]="'site-slot-upload-' + slot.slotId"
@@ -1736,7 +1756,9 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                               {{
                                 savingSiteSlotId() === slot.slotId
                                   ? 'Uploading & Syncing to Firestore…'
-                                  : 'Upload Photo from Device'
+                                  : slot.allowOptionalImage && !slot.imageUrl
+                                    ? 'Add Background Photo from Device'
+                                    : 'Upload Photo from Device'
                               }}
                             </span>
                           </label>
@@ -1747,6 +1769,20 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                             (change)="onSiteImageFileSelected(slot, $event)"
                             class="sr-only"
                           />
+
+                          @if (slot.allowOptionalImage && slot.imageUrl) {
+                            <button
+                              type="button"
+                              (click)="removeSiteSlotImage(slot)"
+                              [disabled]="savingSiteSlotId() === slot.slotId"
+                              class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#102C3F]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#102C3F] transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-800 disabled:opacity-55"
+                            >
+                              <mat-icon class="!h-[16px] !w-[16px] !text-[16px]" aria-hidden="true">
+                                hide_image
+                              </mat-icon>
+                              <span>Remove Background</span>
+                            </button>
+                          }
 
                           @if (slot.isCustomized) {
                             <button
@@ -3012,6 +3048,37 @@ export class AdminPage {
       );
     } catch {
       this.errorMessage.set('Could not save section text and image to Firestore. Please try again.');
+    } finally {
+      this.savingSiteSlotId.set(null);
+    }
+  }
+
+  protected async removeSiteSlotImage(slot: ResolvedSiteSectionImage): Promise<void> {
+    if (!slot.allowOptionalImage) {
+      return;
+    }
+    this.savingSiteSlotId.set(slot.slotId);
+    this.errorMessage.set(null);
+    this.noticeMessage.set(null);
+
+    try {
+      await this.firebase.saveSiteSectionImage({
+        slotId: slot.slotId,
+        page: slot.page,
+        sectionLabel: slot.sectionLabel,
+        imageUrl: '',
+        imageAlt: '',
+        kicker: slot.kicker,
+        title: slot.title,
+        subtitle: slot.subtitle,
+        ctaLabel: slot.ctaLabel,
+        badgeText: slot.badgeText,
+      });
+      this.noticeMessage.set(
+        `Removed background image from "${slot.pageLabel} — ${slot.sectionLabel}".`,
+      );
+    } catch {
+      this.errorMessage.set('Could not remove section background image in Firestore. Please try again.');
     } finally {
       this.savingSiteSlotId.set(null);
     }

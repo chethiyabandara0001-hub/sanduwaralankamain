@@ -630,7 +630,12 @@ export function sanitizeSiteSectionImageInput(
   const rawImg = (input.imageUrl ?? '')
     .trim()
     .slice(0, MATERIAL_AVAILABILITY_LIMITS.imageUrlMax);
-  const validImg = isValidImagePayloadFormat(rawImg) ? rawImg : slotDef.defaultUrl;
+  const validImg =
+    slotDef.allowOptionalImage && rawImg === ''
+      ? ''
+      : isValidImagePayloadFormat(rawImg)
+        ? rawImg
+        : slotDef.defaultUrl;
   const rawAlt = (input.imageAlt ?? '').trim().slice(0, MATERIAL_AVAILABILITY_LIMITS.imageAltMax);
 
   const kicker = (input.kicker ?? slotDef.defaultKicker)
@@ -656,7 +661,11 @@ export function sanitizeSiteSectionImageInput(
       (input.sectionLabel ?? slotDef.sectionLabel).trim().slice(0, 140) || slotDef.sectionLabel,
     imageUrl: validImg,
     imageAlt:
-      rawAlt.length >= MATERIAL_AVAILABILITY_LIMITS.imageAltMin ? rawAlt : slotDef.defaultAlt,
+      validImg === ''
+        ? ''
+        : rawAlt.length >= MATERIAL_AVAILABILITY_LIMITS.imageAltMin
+          ? rawAlt
+          : slotDef.defaultAlt || `${title || slotDef.sectionLabel} background image`,
     kicker: kicker || slotDef.defaultKicker,
     title: title || slotDef.defaultTitle,
     subtitle: subtitle || slotDef.defaultSubtitle,
@@ -671,10 +680,14 @@ export function resolveLiveSiteImages(
   const result = {} as Record<SiteImageSlotId, ResolvedSiteSectionImage>;
   for (const slot of SITE_IMAGE_SLOTS) {
     const saved = firestoreMap[slot.slotId];
-    if (saved && isValidImagePayloadFormat(saved.imageUrl)) {
+    const hasValidSavedImage = Boolean(saved && isValidImagePayloadFormat(saved.imageUrl));
+    const isSavedOptionalEmpty = Boolean(
+      saved && slot.allowOptionalImage && saved.imageUrl === '',
+    );
+    if (saved && (hasValidSavedImage || isSavedOptionalEmpty)) {
       result[slot.slotId] = {
         ...slot,
-        imageUrl: upgradeLegacyAssetUrl(saved.imageUrl),
+        imageUrl: hasValidSavedImage ? upgradeLegacyAssetUrl(saved.imageUrl) : '',
         imageAlt: saved.imageAlt || slot.defaultAlt,
         kicker: saved.kicker || slot.defaultKicker,
         title: saved.title || slot.defaultTitle,

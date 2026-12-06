@@ -16,7 +16,7 @@ import {splitPipeParts} from '../utils/admin';
     >
       <div class="grid grid-cols-1 lg:grid-cols-12">
         <!-- Left 8-Column Dark Forest & Plantation Backdrop with Serif CTA -->
-        <div class="relative flex items-center overflow-hidden px-5 py-12 sm:px-10 sm:py-16 lg:col-span-8 lg:px-16 lg:py-20 xl:px-24">
+        <div class="relative flex items-center overflow-hidden px-5 py-12 sm:px-8 sm:py-16 lg:col-span-8 lg:px-12 lg:py-20 xl:px-16">
           <img
             data-gsap="parallax-img"
             [src]="backgroundImage()"

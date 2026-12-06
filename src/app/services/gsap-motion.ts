@@ -145,12 +145,11 @@ export class GsapMotion {
           if (heroMedia.length > 0) {
             heroTl.fromTo(
               heroMedia,
-              {scale: 1.09, x: 36, opacity: 0},
+              {scale: 1.07, opacity: 0},
               {
                 scale: 1,
-                x: 0,
                 opacity: 1,
-                duration: 1.15,
+                duration: 1.05,
                 clearProps: 'transform,opacity',
               },
               0,

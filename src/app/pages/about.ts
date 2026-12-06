@@ -25,7 +25,7 @@ import {splitPipeParts} from '../utils/admin';
       aria-labelledby="about-hero-heading"
       class="w-full overflow-hidden bg-[#FAF9F5] py-10 sm:py-14 lg:py-22"
     >
-      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+      <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div class="grid grid-cols-1 items-center gap-9 sm:gap-12 lg:grid-cols-12 lg:gap-14">
           <div class="lg:col-span-6">
             <div data-gsap="hero-item" class="flex items-center gap-2.5">
@@ -109,7 +109,7 @@ import {splitPipeParts} from '../utils/admin';
 
     <!-- What Guides Our Supply (Rounded Sage-Cream Feature Container) -->
     <section aria-labelledby="pillars-heading" class="w-full bg-[#FAF9F5] py-10 sm:py-14 lg:py-20">
-      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+      <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div class="rounded-3xl bg-[#F1F4EC] p-6 sm:p-10 lg:p-14">
           <div data-gsap="reveal" class="max-w-2xl">
             <div class="flex items-center gap-2.5">
@@ -158,7 +158,7 @@ import {splitPipeParts} from '../utils/admin';
 
     <!-- Resource Utilization Editorial Band -->
     <section aria-labelledby="about-sustainability-heading" class="w-full bg-[#FAF9F5] py-12 sm:py-14 lg:py-22">
-      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+      <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div class="grid grid-cols-1 items-center gap-9 sm:gap-12 lg:grid-cols-12 lg:gap-14">
           <div data-gsap="photo" class="relative pb-5 lg:col-span-5">
             <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">

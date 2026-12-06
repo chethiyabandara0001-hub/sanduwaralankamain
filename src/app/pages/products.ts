@@ -38,7 +38,7 @@ type ProductFilter = 'all' | MaterialSlug;
       aria-labelledby="products-hero-heading"
       class="w-full border-b border-[#1A241B]/8 bg-[#FAF9F5] py-10 sm:py-14 lg:py-22"
     >
-      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+      <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div class="max-w-3xl">
           <div data-gsap="hero-item" class="flex items-center gap-2.5">
             <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
@@ -100,7 +100,7 @@ type ProductFilter = 'all' | MaterialSlug;
           class="w-full py-12 sm:py-16 lg:py-24"
           [class]="i % 2 === 1 ? 'bg-[#F1F4EC]' : 'bg-[#FAF9F5]'"
         >
-          <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+          <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
             <div class="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-14">
               <!-- Image Column (Renders Device-Uploaded Firestore Image or Asset) -->
               <div
@@ -239,7 +239,7 @@ type ProductFilter = 'all' | MaterialSlug;
         aria-labelledby="live-supply-updates-heading"
         class="w-full border-t border-[#1A241B]/8 bg-[#FAF9F5] py-12 sm:py-16 lg:py-20"
       >
-        <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+        <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
           <div class="max-w-2xl">
             <div class="flex items-center gap-2.5">
               <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
@@ -296,7 +296,7 @@ type ProductFilter = 'all' | MaterialSlug;
       aria-labelledby="supply-clarity-heading"
       class="w-full bg-[#FAF9F5] py-10 sm:py-12 lg:py-16"
     >
-      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+      <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div data-gsap="reveal" class="rounded-3xl bg-[#F1F4EC] px-5 py-8 sm:px-10 sm:py-10 lg:px-14">
           <div class="grid grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-12">
             <div class="lg:col-span-8">

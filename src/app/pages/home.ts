@@ -43,10 +43,10 @@ interface PartnerFeedbackItem {
       class="relative w-full overflow-hidden bg-[#FAF9F5]"
     >
       <!-- Right-Side Full-Bleed Hero Image (Full-Screen Underneath Hero on Mobile, Split-Blend on Desktop) -->
-      <div class="relative mx-auto min-h-[calc(100svh-74px)] max-w-[1440px] sm:min-h-[640px] lg:min-h-[645px]">
+      <div class="relative w-full min-h-[calc(100svh-74px)] sm:min-h-[640px] lg:min-h-[645px]">
         <div
           data-gsap="hero-media"
-          class="absolute inset-0 overflow-hidden lg:left-auto lg:right-0 lg:w-[66%]"
+          class="absolute inset-y-0 right-0 left-0 w-full overflow-hidden lg:left-auto lg:w-[64%] xl:w-[62%]"
         >
           <img
             #heroSlideImgEl
@@ -63,7 +63,7 @@ interface PartnerFeedbackItem {
           ></div>
           <!-- Clean Left-Edge Fade & Subtle Bottom Rim Only (No Smoky Haze) -->
           <div
-            class="pointer-events-none absolute inset-y-0 left-0 hidden w-[28%] bg-gradient-to-r from-[#FAF9F5] via-[#FAF9F5]/75 to-transparent lg:block"
+            class="pointer-events-none absolute inset-y-0 left-0 hidden w-[32%] bg-gradient-to-r from-[#FAF9F5] via-[#FAF9F5]/80 to-transparent lg:block"
             aria-hidden="true"
           ></div>
           <div
@@ -94,9 +94,9 @@ interface PartnerFeedbackItem {
 
         <!-- Hero Content Container -->
         <div
-          class="relative z-10 mx-auto flex min-h-[calc(100svh-74px)] max-w-7xl flex-col justify-between px-5 pt-10 pb-14 sm:min-h-[640px] sm:px-6 sm:pt-12 sm:pb-16 lg:min-h-[645px] lg:px-10 lg:pt-16 lg:pb-24"
+          class="relative z-10 mx-auto flex min-h-[calc(100svh-74px)] w-full max-w-[1560px] flex-col justify-between px-5 pt-10 pb-14 sm:min-h-[640px] sm:px-8 sm:pt-12 sm:pb-16 lg:min-h-[645px] lg:px-12 lg:pt-16 lg:pb-24 xl:px-16"
         >
-          <div class="max-w-xl pt-1 lg:pt-8">
+          <div class="max-w-xl pt-1 text-left lg:max-w-[540px] lg:pt-8 xl:max-w-xl">
             <h1
               id="hero-headline"
               data-gsap="hero-item"
@@ -216,7 +216,7 @@ interface PartnerFeedbackItem {
 
     <!-- 2. Rounded Sage-Cream 4-Pillar Strip (Taller & Overlapping Hero Bottom Edge) -->
     <section aria-label="Core supply strengths" class="relative z-20 w-full bg-transparent pb-10 sm:pb-12 lg:pb-16">
-      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+      <div class="mx-auto w-full max-w-[1560px] px-4 sm:px-8 lg:px-12 xl:px-16">
         <div
           data-gsap="stagger-group"
           class="-mt-6 grid min-h-[152px] grid-cols-1 items-center gap-0 divide-y divide-[#1A241B]/10 rounded-3xl border border-white/85 bg-[#F1F4EC] px-5 py-4 shadow-lg sm:-mt-10 sm:grid-cols-2 sm:gap-7 sm:divide-y-0 sm:px-7 sm:py-10 lg:-mt-12 lg:min-h-[178px] lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#1A241B]/12 lg:px-6 lg:py-12"
@@ -248,35 +248,66 @@ interface PartnerFeedbackItem {
     </section>
 
     <!-- 3. "Our Products — Discover Our Premium Range" Portrait Card Showcase (Matching Mockup Section 3) -->
-    <section aria-labelledby="materials-heading" class="w-full bg-[#FAF9F5] py-10 sm:py-12 lg:py-20">
-      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+    @let productsSection = siteImages()['home-products-intro'];
+    <section
+      aria-labelledby="materials-heading"
+      class="relative w-full overflow-hidden py-10 sm:py-12 lg:py-20"
+      [class]="productsSection.imageUrl ? 'bg-[#0B160E]' : 'bg-[#FAF9F5]'"
+    >
+      @if (productsSection.imageUrl) {
+        <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
+          <img
+            [src]="productsSection.imageUrl"
+            [alt]="productsSection.imageAlt || productsSection.title"
+            referrerpolicy="no-referrer"
+            class="h-full w-full object-cover object-center"
+          />
+          <div
+            class="absolute inset-0 bg-gradient-to-r from-[#0B160E]/82 via-[#0B160E]/58 to-[#0B160E]/36"
+          ></div>
+        </div>
+      }
+
+      <div class="relative z-10 mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div class="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-8">
           <!-- Left Editorial Intro Column -->
           <div data-gsap="reveal" class="lg:col-span-4 lg:pr-4">
             <div class="flex items-center gap-2.5">
-              <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
-              <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F]">
-                {{ siteImages()['home-products-intro'].kicker }}
+              <span
+                class="h-[2px] w-6"
+                [class]="productsSection.imageUrl ? 'bg-[#A8ECC0]' : 'bg-[#1E5E2F]'"
+                aria-hidden="true"
+              ></span>
+              <span
+                class="text-xs font-bold tracking-[0.04em]"
+                [class]="productsSection.imageUrl ? 'text-[#A8ECC0]' : 'text-[#1E5E2F]'"
+              >
+                {{ productsSection.kicker }}
               </span>
             </div>
 
             <h2
               id="materials-heading"
-              class="mt-3 font-[var(--font-display)] text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-[#1A241B] sm:text-4xl"
+              class="mt-3 font-[var(--font-display)] text-3xl font-bold leading-[1.15] tracking-[-0.02em] sm:text-4xl"
+              [class]="productsSection.imageUrl ? '!text-white' : 'text-[#1A241B]'"
             >
-              {{ siteImages()['home-products-intro'].title }}
+              {{ productsSection.title }}
             </h2>
 
-            <p class="mt-4 text-sm leading-relaxed text-[#4A554B] sm:text-[15px]">
-              {{ siteImages()['home-products-intro'].subtitle }}
+            <p
+              class="mt-4 text-sm leading-relaxed sm:text-[15px]"
+              [class]="productsSection.imageUrl ? 'text-white/90' : 'text-[#4A554B]'"
+            >
+              {{ productsSection.subtitle }}
             </p>
 
             <div class="mt-6 sm:mt-7">
               <a
                 routerLink="/products"
                 class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1E5E2F] px-6 py-2.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#154922] whitespace-nowrap"
+                [class]="productsSection.imageUrl ? 'ring-1 ring-white/25' : ''"
               >
-                <span>{{ siteImages()['home-products-intro'].ctaLabel }}</span>
+                <span>{{ productsSection.ctaLabel }}</span>
                 <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
                   arrow_forward
                 </mat-icon>
@@ -305,8 +336,12 @@ interface PartnerFeedbackItem {
                   class="group relative block aspect-[3/4.1] w-full overflow-hidden rounded-2xl bg-[#1A241B] focus-visible:ring-2 focus-visible:ring-[#1E5E2F]"
                   [class]="
                     slotIdx === 1 || slotIdx === 2
-                      ? 'shadow-xl ring-2 ring-[#1E5E2F]/40'
-                      : 'shadow-sm'
+                      ? productsSection.imageUrl
+                        ? 'shadow-xl ring-2 ring-[#A8ECC0]/60'
+                        : 'shadow-xl ring-2 ring-[#1E5E2F]/40'
+                      : productsSection.imageUrl
+                        ? 'shadow-md ring-1 ring-white/20'
+                        : 'shadow-sm'
                   "
                 >
                   <img
@@ -350,7 +385,7 @@ interface PartnerFeedbackItem {
 
     <!-- 4. "Why Choose Sanduwara Lanka? — Nature's Best. Our Promise." 3-Column Feature (Matching Mockup Section 4) -->
     <section aria-labelledby="why-choose-heading" class="w-full bg-[#FAF9F5] py-12 sm:py-14 lg:py-22">
-      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+      <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div class="grid grid-cols-1 items-center gap-9 sm:gap-10 lg:grid-cols-12 lg:gap-10">
           <!-- Left Column: Rounded Photo + Overlapping "100% Eco-Friendly" Floating Card -->
           <div data-gsap="photo" class="relative pb-6 lg:col-span-5">
@@ -492,7 +527,7 @@ interface PartnerFeedbackItem {
       aria-labelledby="process-heading"
       class="w-full bg-gradient-to-br from-[#4BA3E3] via-[#3588CC] to-[#2871B5] py-12 text-white sm:py-14 lg:py-20"
     >
-      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+      <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div class="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-8">
           <!-- Left Editorial Column with White Outlined Pill Button -->
           <div data-gsap="reveal" class="lg:col-span-4 lg:pr-4">
@@ -566,7 +601,7 @@ interface PartnerFeedbackItem {
 
     <!-- 6. Sage-Cream Client Trust & Supply Feedback Container (Matching Mockup Section 6) -->
     <section aria-labelledby="feedback-heading" class="w-full bg-[#FAF9F5] pt-8 pb-12 sm:pt-10 sm:pb-16 lg:pb-24">
-      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
+      <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div
           data-gsap="reveal"
           class="relative overflow-hidden rounded-3xl bg-[#F1F4EC] px-5 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12"

@@ -128,6 +128,7 @@ test('SiteSectionImage collection enforces strict schema bounds, image payload c
   assert.ok(rules.includes(`data.title.size() <= ${imgProps.title.maxLength}`));
   assert.ok(rules.includes(`data.subtitle.size() <= ${imgProps.subtitle.maxLength}`));
   assert.ok(rules.includes(`data.ctaLabel.size() <= ${imgProps.ctaLabel.maxLength}`));
+  assert.ok(rules.includes('isValidOptionalImagePayload(data.imageUrl)'));
   assert.ok(rules.includes(`data.badgeText.size() <= ${imgProps.badgeText.maxLength}`));
   assert.match(
     rules,

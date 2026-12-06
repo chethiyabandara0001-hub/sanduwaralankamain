@@ -292,6 +292,30 @@ test('site section image & text slot helpers resolve all 22 page & section slots
     overriddenResolved['home-hero'].imageAlt,
     'Custom device hero photo of Kurunegala coconut husks',
   );
+
+  // Optional Section 3 background image starts empty and preserves custom text when cleared
+  assert.equal(defaultResolved['home-products-intro'].imageUrl, '');
+  const clearedSection3 = sanitizeSiteSectionImageInput({
+    slotId: 'home-products-intro',
+    imageUrl: '',
+    imageAlt: '',
+    title: 'Discover Our Natural Materials Range',
+  });
+  assert.equal(clearedSection3.imageUrl, '');
+  assert.equal(clearedSection3.title, 'Discover Our Natural Materials Range');
+
+  const resolvedWithClearedBg = resolveLiveSiteImages({
+    'home-products-intro': {
+      ...clearedSection3,
+      updatedAtIso: '2026-12-05T20:00:00.000Z',
+    },
+  });
+  assert.equal(resolvedWithClearedBg['home-products-intro'].isCustomized, true);
+  assert.equal(resolvedWithClearedBg['home-products-intro'].imageUrl, '');
+  assert.equal(
+    resolvedWithClearedBg['home-products-intro'].title,
+    'Discover Our Natural Materials Range',
+  );
 });
 
 

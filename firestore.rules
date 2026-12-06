@@ -354,9 +354,8 @@ service cloud.firestore {
         && data.sectionLabel is string
         && data.sectionLabel.size() >= 2
         && data.sectionLabel.size() <= 140
-        && isValidImagePayload(data.imageUrl)
+        && isValidOptionalImagePayload(data.imageUrl)
         && data.imageAlt is string
-        && data.imageAlt.size() >= 2
         && data.imageAlt.size() <= 220
         && data.kicker is string
         && data.kicker.size() <= 120

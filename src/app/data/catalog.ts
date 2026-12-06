@@ -93,6 +93,7 @@ export interface SiteImageSlotDefinition {
   defaultSubtitle: string;
   defaultCtaLabel: string;
   defaultBadgeText: string;
+  allowOptionalImage?: boolean;
 }
 
 export const SITE_IMAGE_SLOTS: readonly SiteImageSlotDefinition[] = [
@@ -149,17 +150,18 @@ export const SITE_IMAGE_SLOTS: readonly SiteImageSlotDefinition[] = [
     slotId: 'home-products-intro',
     page: 'home',
     pageLabel: 'Home Page',
-    sectionLabel: 'Section 3 · Our Products Showcase Header & CTA',
+    sectionLabel: 'Section 3 · Our Products Background Image, Header & CTA',
     description:
-      'Left editorial column in the "Discover Our Natural Range" 4-card dark overlay showcase on the Home page.',
-    defaultUrl: SITE_IMAGES.coirFibre,
-    defaultAlt: 'Golden-brown natural coconut coir fibre bundles drying in daylight',
+      'Optional full-bleed background image for Section 3 plus the left editorial headline, subtitle, CTA button, and 4th card caption on the Home page.',
+    defaultUrl: '',
+    defaultAlt: '',
     defaultKicker: 'Our Products',
     defaultTitle: 'Discover Our Natural Range',
     defaultSubtitle:
       'From raw coconut husks to extracted coir fibre and cut husk chips, find the right natural material for your operation.',
     defaultCtaLabel: 'Browse All Products',
     defaultBadgeText: 'Custom Inquiry | Request a tailored volume & delivery quotation',
+    allowOptionalImage: true,
   },
   {
     slotId: 'home-sustainability-main',
