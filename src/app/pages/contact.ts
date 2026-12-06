@@ -14,7 +14,7 @@ import {
 import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
-import {BUSINESS_INFO, MATERIALS, MaterialSlug, SITE_IMAGES} from '../data/catalog';
+import {BUSINESS_INFO, MaterialSlug, SITE_IMAGES} from '../data/catalog';
 import {
   BLUEPRINT_LIMITS,
   buildMailtoUrl,
@@ -278,7 +278,7 @@ import {GsapMotion} from '../services/gsap-motion';
                   </p>
 
                   <div class="mt-4 flex flex-wrap gap-3">
-                    @for (item of materials; track item.slug) {
+                    @for (item of materials(); track item.slug) {
                       <button
                         type="button"
                         (click)="toggleMaterial(item.slug)"
@@ -459,7 +459,7 @@ export class ContactPage implements OnInit {
   protected readonly firebase = inject(FirebaseClient);
 
   protected readonly business = BUSINESS_INFO;
-  protected readonly materials = MATERIALS;
+  protected readonly materials = this.firebase.liveCatalogMaterials;
   protected readonly images = SITE_IMAGES;
   protected readonly limits = BLUEPRINT_LIMITS;
 
@@ -489,7 +489,7 @@ export class ContactPage implements OnInit {
 
   protected readonly formattedSubmittedMaterials = computed(() => {
     const summary = this.submittedQuotation();
-    return summary ? formatMaterialLabels(summary.materials) : '';
+    return summary ? formatMaterialLabels(summary.materials, this.materials()) : '';
   });
 
   protected readonly submittedWhatsAppUrl = computed(() => {
@@ -516,9 +516,11 @@ export class ContactPage implements OnInit {
 
   ngOnInit(): void {
     const preselectedParam = this.route.snapshot.queryParamMap.get('product');
-    const resolved = resolveMaterialBySlug(preselectedParam);
+    const resolved = resolveMaterialBySlug(preselectedParam, this.materials());
     if (resolved) {
       this.selectedMaterials.set([resolved.slug]);
+    } else if (preselectedParam && /^[a-z0-9-]{2,80}$/.test(preselectedParam.trim().toLowerCase())) {
+      this.selectedMaterials.set([preselectedParam.trim().toLowerCase()]);
     }
   }
 

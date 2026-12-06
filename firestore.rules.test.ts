@@ -46,13 +46,10 @@ test('Dirty Dozen #1, #2, #3, #4, #5: strict blueprint keys, bounds, IDs, timest
   assert.match(rules, /incoming\(\)\.createdAt == request\.time/);
   assert.match(rules, /incoming\(\)\.updatedAt == request\.time/);
 
-  // Bounded material allowlist
+  // Bounded material list with validated slug format
   assert.match(rules, /materials\.size\(\) >= 1/);
-  assert.match(rules, /materials\.size\(\) <= 3/);
-  assert.match(
-    rules,
-    /materials\.hasOnly\(\['coconut-husks', 'coconut-coir-fibre', 'coconut-husk-chips'\]\)/,
-  );
+  assert.match(rules, /materials\.size\(\) <= 8/);
+  assert.match(rules, /materials\[0\]\.matches\('\^\[a-z0-9\\\\-\]\+\$'\)/);
 });
 
 test('Dirty Dozen #6-#12: identity integrity, email_verified, PII protection, action-based updates, and admin lock', () => {
@@ -78,3 +75,47 @@ test('Dirty Dozen #6-#12: identity integrity, email_verified, PII protection, ac
   // #12 Admin registry strictly write-locked
   assert.match(rules, /match \/admins\/\{userId\}[\s\S]*allow create, update, delete: if false;/);
 });
+
+test('MaterialAvailability collection enforces blueprint bounds, image validation, published-only public reads, and admin-only writes', () => {
+  const rules = readRules();
+  const availProps = blueprint.entities.MaterialAvailability.properties;
+
+  assert.ok(rules.includes(`data.name.size() <= ${availProps.name.maxLength}`));
+  assert.ok(rules.includes(`data.note.size() <= ${availProps.note.maxLength}`));
+  assert.ok(rules.includes(`data.shortDescription.size() <= ${availProps.shortDescription.maxLength}`));
+  assert.ok(rules.includes(`data.fullDescription.size() <= ${availProps.fullDescription.maxLength}`));
+  assert.ok(rules.includes(`img.size() <= ${availProps.imageUrl.maxLength}`));
+  assert.match(
+    rules,
+    /match \/materialAvailability\/\{materialSlug\}[\s\S]*allow list: if resource\.data\.published == true \|\| isAdmin\(\);/,
+  );
+  assert.match(
+    rules,
+    /match \/materialAvailability\/\{materialSlug\}[\s\S]*allow create: if isValidMaterialSlug\(materialSlug\)\s*&& isAdmin\(\)/,
+  );
+});
+
+test('SupplyUpdate collection enforces strict schema bounds, image payload checks, published-only public reads, and admin-only writes', () => {
+  const rules = readRules();
+  const updateProps = blueprint.entities.SupplyUpdate.properties;
+
+  assert.ok(rules.includes(`data.title.size() >= ${updateProps.title.minLength}`));
+  assert.ok(rules.includes(`data.title.size() <= ${updateProps.title.maxLength}`));
+  assert.ok(rules.includes(`data.summary.size() >= ${updateProps.summary.minLength}`));
+  assert.ok(rules.includes(`data.summary.size() <= ${updateProps.summary.maxLength}`));
+  assert.ok(rules.includes(`data.imageAlt.size() <= ${updateProps.imageAlt.maxLength}`));
+  assert.match(
+    rules,
+    /match \/supplyUpdates\/\{updateId\}[\s\S]*allow list: if resource\.data\.published == true \|\| isAdmin\(\);/,
+  );
+  assert.match(
+    rules,
+    /match \/supplyUpdates\/\{updateId\}[\s\S]*allow create: if isValidId\(updateId\)\s*&& isAdmin\(\)/,
+  );
+  assert.match(
+    rules,
+    /match \/supplyUpdates\/\{updateId\}[\s\S]*incoming\(\)\.createdAt == existing\(\)\.createdAt/,
+  );
+});
+
+

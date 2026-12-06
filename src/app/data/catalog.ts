@@ -1,4 +1,4 @@
-export type MaterialSlug = 'coconut-husks' | 'coconut-coir-fibre' | 'coconut-husk-chips';
+export type MaterialSlug = string;
 
 export interface MaterialItem {
   slug: MaterialSlug;

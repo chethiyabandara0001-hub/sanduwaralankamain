@@ -1,0 +1,760 @@
+import {BUSINESS_INFO, MATERIALS, MaterialItem, MaterialSlug, SITE_IMAGES} from '../data/catalog';
+import {
+  buildWhatsAppUrl,
+  formatMaterialLabels,
+  humanizeMaterialSlug,
+  InquiryStatus,
+  isValidMaterialSlugFormat,
+} from './inquiry';
+
+export type MaterialAvailabilityStatus = 'available' | 'seasonal-limited' | 'by-quotation';
+export type SupplyUpdateScope = 'all' | MaterialSlug;
+
+export const MATERIAL_AVAILABILITY_LIMITS = {
+  slugMin: 2,
+  slugMax: 80,
+  indexMin: 1,
+  indexMax: 10,
+  nameMin: 2,
+  nameMax: 120,
+  noteMax: 220,
+  shortDescriptionMin: 2,
+  shortDescriptionMax: 320,
+  fullDescriptionMin: 2,
+  fullDescriptionMax: 900,
+  applicationsMin: 1,
+  applicationsMax: 6,
+  applicationItemMin: 2,
+  applicationItemMax: 160,
+  imageUrlMin: 5,
+  imageUrlMax: 400000,
+  imageAltMin: 2,
+  imageAltMax: 220,
+} as const;
+
+export const SUPPLY_UPDATE_LIMITS = {
+  titleMin: 3,
+  titleMax: 120,
+  summaryMin: 10,
+  summaryMax: 600,
+  imageUrlMax: 400000,
+  imageAltMax: 220,
+} as const;
+
+export const MATERIAL_AVAILABILITY_NOTE_MAX = MATERIAL_AVAILABILITY_LIMITS.noteMax;
+
+const IMAGE_URL_REGEX =
+  /^(\/assets\/[a-zA-Z0-9_\-/.]+|https:\/\/[^\s]+|data:image\/(jpeg|jpg|png|webp);base64,[a-zA-Z0-9+/=]+)$/;
+
+export interface PersistedInquiryRecord {
+  id: string;
+  reference: string;
+  fullName: string;
+  companyName: string;
+  email: string;
+  phone: string;
+  materials: MaterialSlug[];
+  quantityNotes: string;
+  message: string;
+  status: InquiryStatus;
+  submittedByUid: string;
+  createdAtIso: string;
+}
+
+export interface MaterialAvailabilityRecord {
+  materialSlug: MaterialSlug;
+  index: string;
+  name: string;
+  availability: MaterialAvailabilityStatus;
+  note: string;
+  shortDescription: string;
+  fullDescription: string;
+  applications: string[];
+  imageUrl: string;
+  imageAlt: string;
+  published: boolean;
+  updatedAtIso: string | null;
+}
+
+export interface SaveMaterialAvailabilityInput {
+  materialSlug: MaterialSlug;
+  index: string;
+  name: string;
+  availability: MaterialAvailabilityStatus;
+  note: string;
+  shortDescription: string;
+  fullDescription: string;
+  applications: string[];
+  imageUrl: string;
+  imageAlt: string;
+  published: boolean;
+}
+
+export interface MaterialCatalogValidationErrors {
+  name?: string;
+  index?: string;
+  shortDescription?: string;
+  fullDescription?: string;
+  applications?: string;
+  note?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+}
+
+export interface MaterialCatalogValidationResult {
+  valid: boolean;
+  errors: MaterialCatalogValidationErrors;
+}
+
+export interface SupplyUpdateRecord {
+  id: string;
+  title: string;
+  summary: string;
+  materialSlug: SupplyUpdateScope;
+  imageUrl: string;
+  imageAlt: string;
+  published: boolean;
+  createdAtIso: string;
+  updatedAtIso: string;
+}
+
+export interface SupplyUpdateInput {
+  title: string;
+  summary: string;
+  materialSlug: SupplyUpdateScope;
+  imageUrl: string;
+  imageAlt: string;
+  published: boolean;
+}
+
+export interface SupplyUpdateValidationErrors {
+  title?: string;
+  summary?: string;
+  materialSlug?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+}
+
+export interface SupplyUpdateValidationResult {
+  valid: boolean;
+  errors: SupplyUpdateValidationErrors;
+}
+
+export interface AvailabilityOptionMeta {
+  value: MaterialAvailabilityStatus;
+  label: string;
+  shortLabel: string;
+  description: string;
+}
+
+export const AVAILABILITY_OPTIONS: AvailabilityOptionMeta[] = [
+  {
+    value: 'available',
+    label: 'Available for Quotation',
+    shortLabel: 'Available',
+    description: 'Active local harvest collection with commercial quantities ready for quotation.',
+  },
+  {
+    value: 'seasonal-limited',
+    label: 'Limited Seasonal Stock',
+    shortLabel: 'Seasonal Limited',
+    description: 'Supply is subject to current regional harvest volumes and preparation schedules.',
+  },
+  {
+    value: 'by-quotation',
+    label: 'Prepared on Quotation',
+    shortLabel: 'By Quotation',
+    description: 'Prepared directly upon confirmed commercial inquiry and agreed schedule.',
+  },
+];
+
+export interface InquiryMetrics {
+  total: number;
+  newCount: number;
+  reviewedCount: number;
+  quotedCount: number;
+  closedCount: number;
+  byMaterial: Record<string, number>;
+}
+
+export interface InquiryFilterCriteria {
+  search: string;
+  status: 'all' | InquiryStatus;
+  material: 'all' | MaterialSlug;
+}
+
+export function slugifyMaterialName(name: string): MaterialSlug {
+  const cleaned = (name ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, MATERIAL_AVAILABILITY_LIMITS.slugMax);
+  if (cleaned.length >= MATERIAL_AVAILABILITY_LIMITS.slugMin) {
+    return cleaned;
+  }
+  return `material-${Date.now().toString().slice(-6)}`;
+}
+
+export function parseApplicationsInput(rawText: string): string[] {
+  const items = (rawText ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[\s•*-]+/, '').trim())
+    .filter((line) => line.length >= MATERIAL_AVAILABILITY_LIMITS.applicationItemMin)
+    .map((line) => line.slice(0, MATERIAL_AVAILABILITY_LIMITS.applicationItemMax));
+  return items.slice(0, MATERIAL_AVAILABILITY_LIMITS.applicationsMax);
+}
+
+export function formatApplicationsText(applications: readonly string[]): string {
+  return (applications ?? []).join('\n');
+}
+
+export function isValidImagePayloadFormat(imageUrl: string): boolean {
+  const trimmed = (imageUrl ?? '').trim();
+  return (
+    trimmed.length >= MATERIAL_AVAILABILITY_LIMITS.imageUrlMin &&
+    trimmed.length <= MATERIAL_AVAILABILITY_LIMITS.imageUrlMax &&
+    IMAGE_URL_REGEX.test(trimmed)
+  );
+}
+
+export function buildMaterialEditorSeed(slug: MaterialSlug): MaterialAvailabilityRecord {
+  const base = MATERIALS.find((item) => item.slug === slug);
+  return {
+    materialSlug: slug,
+    index: base?.index ?? '04',
+    name: base?.name ?? humanizeMaterialSlug(slug),
+    availability: slug === 'coconut-husks' ? 'available' : 'by-quotation',
+    note: base?.supplyContext ?? 'Available on a commercial quotation basis.',
+    shortDescription:
+      base?.shortDescription ??
+      'Natural Sri Lankan coconut raw material prepared for commercial supply.',
+    fullDescription:
+      base?.fullDescription ??
+      'Collected and prepared from Sri Lankan coconut-growing regions for agricultural and industrial buyers.',
+    applications: base?.applications ? [...base.applications] : ['Commercial agricultural and industrial use'],
+    imageUrl: base?.image ?? SITE_IMAGES.heroHusks,
+    imageAlt: base?.imageAlt ?? `${base?.name ?? 'Coconut raw material'} photograph`,
+    published: true,
+    updatedAtIso: null,
+  };
+}
+
+export function getAvailabilityMeta(status: MaterialAvailabilityStatus): AvailabilityOptionMeta {
+  return (
+    AVAILABILITY_OPTIONS.find((option) => option.value === status) ?? AVAILABILITY_OPTIONS[2]
+  );
+}
+
+export function sanitizeAvailabilityNote(note: string): string {
+  return (note ?? '').trim().slice(0, MATERIAL_AVAILABILITY_LIMITS.noteMax);
+}
+
+export function sanitizePublishedMaterialInput(
+  input: SaveMaterialAvailabilityInput,
+): SaveMaterialAvailabilityInput {
+  const normalizedSlug = isValidMaterialSlugFormat(input.materialSlug)
+    ? input.materialSlug.trim().toLowerCase()
+    : slugifyMaterialName(input.name || input.materialSlug);
+
+  const sanitizedApps = (input.applications ?? [])
+    .map((item) => (item ?? '').trim().slice(0, MATERIAL_AVAILABILITY_LIMITS.applicationItemMax))
+    .filter((item) => item.length >= MATERIAL_AVAILABILITY_LIMITS.applicationItemMin)
+    .slice(0, MATERIAL_AVAILABILITY_LIMITS.applicationsMax);
+
+  const cleanName = (input.name ?? '')
+    .trim()
+    .slice(0, MATERIAL_AVAILABILITY_LIMITS.nameMax);
+
+  const cleanImageUrl = (input.imageUrl ?? '')
+    .trim()
+    .slice(0, MATERIAL_AVAILABILITY_LIMITS.imageUrlMax);
+
+  return {
+    materialSlug: normalizedSlug,
+    index: ((input.index ?? '01').trim() || '01').slice(0, MATERIAL_AVAILABILITY_LIMITS.indexMax),
+    name: cleanName || humanizeMaterialSlug(normalizedSlug),
+    availability:
+      input.availability === 'available' ||
+      input.availability === 'seasonal-limited' ||
+      input.availability === 'by-quotation'
+        ? input.availability
+        : 'by-quotation',
+    note: sanitizeAvailabilityNote(input.note),
+    shortDescription: (input.shortDescription ?? '')
+      .trim()
+      .slice(0, MATERIAL_AVAILABILITY_LIMITS.shortDescriptionMax),
+    fullDescription: (input.fullDescription ?? '')
+      .trim()
+      .slice(0, MATERIAL_AVAILABILITY_LIMITS.fullDescriptionMax),
+    applications:
+      sanitizedApps.length > 0
+        ? sanitizedApps
+        : ['Commercial agricultural and industrial applications'],
+    imageUrl: isValidImagePayloadFormat(cleanImageUrl) ? cleanImageUrl : SITE_IMAGES.heroHusks,
+    imageAlt: (
+      (input.imageAlt ?? '').trim() ||
+      `${cleanName || 'Sri Lankan coconut raw material'} photograph`
+    ).slice(0, MATERIAL_AVAILABILITY_LIMITS.imageAltMax),
+    published: Boolean(input.published),
+  };
+}
+
+export function validateMaterialCatalogInput(
+  input: SaveMaterialAvailabilityInput,
+): MaterialCatalogValidationResult {
+  const errors: MaterialCatalogValidationErrors = {};
+
+  const name = (input.name ?? '').trim();
+  if (name.length < MATERIAL_AVAILABILITY_LIMITS.nameMin) {
+    errors.name = 'Material name must be at least 2 characters.';
+  } else if (name.length > MATERIAL_AVAILABILITY_LIMITS.nameMax) {
+    errors.name = `Material name must be at most ${MATERIAL_AVAILABILITY_LIMITS.nameMax} characters.`;
+  }
+
+  const index = (input.index ?? '').trim();
+  if (index.length < MATERIAL_AVAILABILITY_LIMITS.indexMin) {
+    errors.index = 'Please provide a display index (e.g., 01, 02).';
+  } else if (index.length > MATERIAL_AVAILABILITY_LIMITS.indexMax) {
+    errors.index = `Index must be at most ${MATERIAL_AVAILABILITY_LIMITS.indexMax} characters.`;
+  }
+
+  const shortDescription = (input.shortDescription ?? '').trim();
+  if (shortDescription.length < MATERIAL_AVAILABILITY_LIMITS.shortDescriptionMin) {
+    errors.shortDescription = 'Please enter a short summary description.';
+  } else if (shortDescription.length > MATERIAL_AVAILABILITY_LIMITS.shortDescriptionMax) {
+    errors.shortDescription = `Summary must be at most ${MATERIAL_AVAILABILITY_LIMITS.shortDescriptionMax} characters.`;
+  }
+
+  const fullDescription = (input.fullDescription ?? '').trim();
+  if (fullDescription.length < MATERIAL_AVAILABILITY_LIMITS.fullDescriptionMin) {
+    errors.fullDescription = 'Please enter a full product description.';
+  } else if (fullDescription.length > MATERIAL_AVAILABILITY_LIMITS.fullDescriptionMax) {
+    errors.fullDescription = `Description must be at most ${MATERIAL_AVAILABILITY_LIMITS.fullDescriptionMax} characters.`;
+  }
+
+  const validApps = (input.applications ?? [])
+    .map((app) => (app ?? '').trim())
+    .filter((app) => app.length >= MATERIAL_AVAILABILITY_LIMITS.applicationItemMin);
+  if (validApps.length < MATERIAL_AVAILABILITY_LIMITS.applicationsMin) {
+    errors.applications = 'Please enter at least one typical application (one per line).';
+  }
+
+  const imageUrl = (input.imageUrl ?? '').trim();
+  if (!isValidImagePayloadFormat(imageUrl)) {
+    errors.imageUrl = 'Please upload an image from your device or enter a valid image path/URL.';
+  }
+
+  const imageAlt = (input.imageAlt ?? '').trim();
+  if (imageAlt.length < MATERIAL_AVAILABILITY_LIMITS.imageAltMin) {
+    errors.imageAlt = 'Please provide brief image alt text for accessibility.';
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+  };
+}
+
+export interface LiveMaterialView extends MaterialItem {
+  publishedRecord: MaterialAvailabilityRecord | null;
+}
+
+export function mergePublishedMaterialWithCatalog(
+  base: MaterialItem,
+  publishedRecord: MaterialAvailabilityRecord | null | undefined,
+): LiveMaterialView {
+  if (!publishedRecord || !publishedRecord.published) {
+    return {
+      ...base,
+      publishedRecord: null,
+    };
+  }
+
+  return {
+    ...base,
+    index: publishedRecord.index || base.index,
+    name: publishedRecord.name || base.name,
+    shortDescription: publishedRecord.shortDescription || base.shortDescription,
+    fullDescription: publishedRecord.fullDescription || base.fullDescription,
+    supplyContext: publishedRecord.note || base.supplyContext,
+    applications:
+      publishedRecord.applications && publishedRecord.applications.length > 0
+        ? publishedRecord.applications
+        : base.applications,
+    image: publishedRecord.imageUrl || base.image,
+    imageAlt: publishedRecord.imageAlt || base.imageAlt,
+    publishedRecord,
+  };
+}
+
+export function convertFirestoreRecordToLiveMaterial(
+  record: MaterialAvailabilityRecord,
+  fallbackBase?: MaterialItem,
+): LiveMaterialView {
+  if (fallbackBase) {
+    return mergePublishedMaterialWithCatalog(fallbackBase, record);
+  }
+  return {
+    slug: record.materialSlug,
+    index: record.index || '01',
+    name: record.name || humanizeMaterialSlug(record.materialSlug),
+    shortDescription: record.shortDescription,
+    fullDescription: record.fullDescription,
+    supplyContext: record.note,
+    applications:
+      record.applications && record.applications.length > 0
+        ? record.applications
+        : ['Commercial agricultural and industrial applications'],
+    image: record.imageUrl || SITE_IMAGES.heroHusks,
+    imageAlt: record.imageAlt || `${record.name} photograph`,
+    imageObjectPosition: 'center center',
+    publishedRecord: record.published ? record : null,
+  };
+}
+
+/**
+ * Resolves the live public catalog from Firestore:
+ * - When Firestore has published material documents, returns the published Firestore collection
+ *   (including admin-added materials, uploaded images, edited text, and reflecting admin deletions).
+ * - Before any material documents are published in Firestore, gracefully falls back to the initial
+ *   Sanduwara Lanka catalog so the website is never empty on initial load.
+ */
+export function resolveLiveCatalogMaterials(
+  publishedMap: Partial<Record<MaterialSlug, MaterialAvailabilityRecord>>,
+  baseCatalog: readonly MaterialItem[] = MATERIALS,
+): LiveMaterialView[] {
+  const publishedRecords = Object.values(publishedMap).filter(
+    (rec): rec is MaterialAvailabilityRecord => Boolean(rec && rec.published),
+  );
+
+  if (publishedRecords.length === 0) {
+    return baseCatalog.map((item) => ({
+      ...item,
+      publishedRecord: null,
+    }));
+  }
+
+  const baseBySlug = new Map<string, MaterialItem>(baseCatalog.map((m) => [m.slug, m]));
+  return publishedRecords
+    .map((record) => convertFirestoreRecordToLiveMaterial(record, baseBySlug.get(record.materialSlug)))
+    .sort((a, b) => a.index.localeCompare(b.index) || a.name.localeCompare(b.name));
+}
+
+export function isKnownMaterialSlug(value: string): boolean {
+  return isValidMaterialSlugFormat(value);
+}
+
+export function isValidSupplyUpdateScope(value: string): value is SupplyUpdateScope {
+  return value === 'all' || isValidMaterialSlugFormat(value);
+}
+
+export function sanitizeSupplyUpdateInput(input: SupplyUpdateInput): SupplyUpdateInput {
+  const rawImg = (input.imageUrl ?? '').trim().slice(0, SUPPLY_UPDATE_LIMITS.imageUrlMax);
+  const validImg = rawImg.length > 0 && isValidImagePayloadFormat(rawImg) ? rawImg : '';
+  return {
+    title: (input.title ?? '').trim().slice(0, SUPPLY_UPDATE_LIMITS.titleMax),
+    summary: (input.summary ?? '').trim().slice(0, SUPPLY_UPDATE_LIMITS.summaryMax),
+    materialSlug: isValidSupplyUpdateScope(input.materialSlug)
+      ? input.materialSlug.trim().toLowerCase()
+      : 'all',
+    imageUrl: validImg,
+    imageAlt: validImg
+      ? ((input.imageAlt ?? '').trim() || (input.title ?? '').trim() || 'Supply update image').slice(
+          0,
+          SUPPLY_UPDATE_LIMITS.imageAltMax,
+        )
+      : '',
+    published: Boolean(input.published),
+  };
+}
+
+export function validateSupplyUpdateInput(
+  input: SupplyUpdateInput,
+): SupplyUpdateValidationResult {
+  const errors: SupplyUpdateValidationErrors = {};
+  const title = (input.title ?? '').trim();
+  const summary = (input.summary ?? '').trim();
+
+  if (title.length < SUPPLY_UPDATE_LIMITS.titleMin) {
+    errors.title = `Title must be at least ${SUPPLY_UPDATE_LIMITS.titleMin} characters.`;
+  } else if (title.length > SUPPLY_UPDATE_LIMITS.titleMax) {
+    errors.title = `Title must be at most ${SUPPLY_UPDATE_LIMITS.titleMax} characters.`;
+  }
+
+  if (summary.length < SUPPLY_UPDATE_LIMITS.summaryMin) {
+    errors.summary = `Summary must be at least ${SUPPLY_UPDATE_LIMITS.summaryMin} characters.`;
+  } else if (summary.length > SUPPLY_UPDATE_LIMITS.summaryMax) {
+    errors.summary = `Summary must be at most ${SUPPLY_UPDATE_LIMITS.summaryMax} characters.`;
+  }
+
+  if (!isValidSupplyUpdateScope(input.materialSlug)) {
+    errors.materialSlug = 'Please choose a valid material scope.';
+  }
+
+  const rawImg = (input.imageUrl ?? '').trim();
+  if (rawImg.length > 0 && !isValidImagePayloadFormat(rawImg)) {
+    errors.imageUrl = 'Uploaded image exceeds Firestore size limits or has an unsupported format.';
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+  };
+}
+
+export function generateSupplyUpdateId(now: Date = new Date()): string {
+  const year = now.getUTCFullYear().toString().slice(-2);
+  const month = String(now.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(now.getUTCDate()).padStart(2, '0');
+  const hours = String(now.getUTCHours()).padStart(2, '0');
+  const mins = String(now.getUTCMinutes()).padStart(2, '0');
+  const secs = String(now.getUTCSeconds()).padStart(2, '0');
+  const ms = String(now.getUTCMilliseconds()).padStart(3, '0');
+  return `UPD-${year}${month}${day}-${hours}${mins}${secs}${ms}`;
+}
+
+export function formatSupplyScopeLabel(
+  scope: SupplyUpdateScope,
+  customCatalog: readonly MaterialItem[] = MATERIALS,
+): string {
+  if (scope === 'all') {
+    return 'All Coconut Materials';
+  }
+  return (
+    customCatalog.find((item) => item.slug === scope)?.name ??
+    MATERIALS.find((item) => item.slug === scope)?.name ??
+    humanizeMaterialSlug(scope)
+  );
+}
+
+/**
+ * Compresses an image selected from the administrator's device into a Firestore-safe
+ * JPEG data URL (`data:image/jpeg;base64,...`) strictly under 350,000 characters.
+ */
+export async function compressImageFileToDataUrl(
+  file: File,
+  maxDimension = 960,
+): Promise<string> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Please choose a valid image file (JPEG, PNG, or WebP).');
+  }
+
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+    reader.readAsDataURL(file);
+  });
+
+  const imgElement = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not decode the selected image file.'));
+    img.src = rawDataUrl;
+  });
+
+  let width = imgElement.naturalWidth || imgElement.width || 800;
+  let height = imgElement.naturalHeight || imgElement.height || 600;
+  if (width > maxDimension || height > maxDimension) {
+    if (width >= height) {
+      height = Math.max(1, Math.round((height * maxDimension) / width));
+      width = maxDimension;
+    } else {
+      width = Math.max(1, Math.round((width * maxDimension) / height));
+      height = maxDimension;
+    }
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Browser canvas image processor is unavailable.');
+  }
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(imgElement, 0, 0, width, height);
+
+  const qualities = [0.78, 0.65, 0.52, 0.4];
+  for (const quality of qualities) {
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    if (dataUrl.length <= 360000) {
+      return dataUrl;
+    }
+  }
+
+  // Fallback smaller resize if high-detail texture still exceeds 360k chars
+  const compactCanvas = document.createElement('canvas');
+  compactCanvas.width = Math.max(1, Math.round(width * 0.68));
+  compactCanvas.height = Math.max(1, Math.round(height * 0.68));
+  const compactCtx = compactCanvas.getContext('2d');
+  if (!compactCtx) {
+    throw new Error('Could not compress image within Firestore document limits.');
+  }
+  compactCtx.fillStyle = '#FFFFFF';
+  compactCtx.fillRect(0, 0, compactCanvas.width, compactCanvas.height);
+  compactCtx.drawImage(canvas, 0, 0, compactCanvas.width, compactCanvas.height);
+
+  const compactUrl = compactCanvas.toDataURL('image/jpeg', 0.6);
+  if (compactUrl.length > MATERIAL_AVAILABILITY_LIMITS.imageUrlMax) {
+    throw new Error('Selected image is too large for Firestore. Please choose a smaller photo.');
+  }
+  return compactUrl;
+}
+
+export function computeInquiryMetrics(records: readonly PersistedInquiryRecord[]): InquiryMetrics {
+  const byMaterial: Record<string, number> = {
+    'coconut-husks': 0,
+    'coconut-coir-fibre': 0,
+    'coconut-husk-chips': 0,
+  };
+
+  let newCount = 0;
+  let reviewedCount = 0;
+  let quotedCount = 0;
+  let closedCount = 0;
+
+  for (const record of records) {
+    switch (record.status) {
+      case 'new':
+        newCount += 1;
+        break;
+      case 'reviewed':
+        reviewedCount += 1;
+        break;
+      case 'quoted':
+        quotedCount += 1;
+        break;
+      case 'closed':
+        closedCount += 1;
+        break;
+    }
+
+    for (const slug of record.materials) {
+      byMaterial[slug] = (byMaterial[slug] ?? 0) + 1;
+    }
+  }
+
+  return {
+    total: records.length,
+    newCount,
+    reviewedCount,
+    quotedCount,
+    closedCount,
+    byMaterial,
+  };
+}
+
+export function filterInquiries(
+  records: readonly PersistedInquiryRecord[],
+  criteria: InquiryFilterCriteria,
+): PersistedInquiryRecord[] {
+  const queryText = criteria.search.trim().toLowerCase();
+
+  return records.filter((record) => {
+    if (criteria.status !== 'all' && record.status !== criteria.status) {
+      return false;
+    }
+
+    if (criteria.material !== 'all' && !record.materials.includes(criteria.material)) {
+      return false;
+    }
+
+    if (!queryText) {
+      return true;
+    }
+
+    const materialText = formatMaterialLabels(record.materials).toLowerCase();
+    const haystack = [
+      record.reference,
+      record.fullName,
+      record.companyName,
+      record.email,
+      record.phone,
+      record.quantityNotes,
+      record.message,
+      materialText,
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    return haystack.includes(queryText);
+  });
+}
+
+function escapeCsvCell(rawValue: string): string {
+  const trimmed = rawValue ?? '';
+  const neutralized = /^[=+\-@]/.test(trimmed) ? `'${trimmed}` : trimmed;
+  if (/[",\r\n]/.test(neutralized)) {
+    return `"${neutralized.replace(/"/g, '""')}"`;
+  }
+  return neutralized;
+}
+
+export function exportInquiriesToCsv(records: readonly PersistedInquiryRecord[]): string {
+  const headers = [
+    'Reference',
+    'Status',
+    'Submitted At (UTC)',
+    'Full Name',
+    'Company',
+    'Email',
+    'Phone',
+    'Materials',
+    'Quantity Notes',
+    'Inquiry Details',
+  ];
+
+  const rows = records.map((record) => [
+    record.reference,
+    record.status,
+    record.createdAtIso,
+    record.fullName,
+    record.companyName,
+    record.email,
+    record.phone,
+    formatMaterialLabels(record.materials),
+    record.quantityNotes,
+    record.message,
+  ]);
+
+  return [headers, ...rows]
+    .map((row) => row.map((cell) => escapeCsvCell(String(cell))).join(','))
+    .join('\r\n');
+}
+
+export function buildAdminReplyWhatsAppUrl(record: PersistedInquiryRecord): string {
+  const materials = formatMaterialLabels(record.materials);
+  const greeting = record.fullName.trim() ? `Hello ${record.fullName.trim()},` : 'Hello,';
+  const body = [
+    greeting,
+    `Thank you for contacting ${BUSINESS_INFO.brandName} regarding ${materials} (Ref: ${record.reference}).`,
+    'We have reviewed your quotation inquiry and would like to discuss availability, pricing, and supply arrangements.',
+  ].join('\n\n');
+
+  const buyerDigits = record.phone.replace(/\D/g, '');
+  const targetPhone = buyerDigits.length >= 7 ? buyerDigits : BUSINESS_INFO.phoneE164;
+  return buildWhatsAppUrl(targetPhone, body);
+}
+
+export function buildAdminReplyMailtoUrl(record: PersistedInquiryRecord): string {
+  const materials = formatMaterialLabels(record.materials);
+  const subject = `Quotation Response (${record.reference}) — ${materials} | ${BUSINESS_INFO.brandName}`;
+  const greeting = record.fullName.trim() ? `Dear ${record.fullName.trim()},` : 'Hello,';
+  const body = [
+    greeting,
+    '',
+    `Thank you for your commercial inquiry (${record.reference}) regarding ${materials}.`,
+    'We have reviewed your requirements and are pleased to follow up with current seasonal availability, quotation terms, and supply options.',
+    '',
+    'Best regards,',
+    BUSINESS_INFO.brandName,
+    `Phone / WhatsApp: ${BUSINESS_INFO.phoneDisplay}`,
+    `Email: ${BUSINESS_INFO.email}`,
+  ].join('\n');
+
+  return `mailto:${encodeURIComponent(record.email.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}

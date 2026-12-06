@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, input, signal} from '@angular/core';
 
 @Component({
   selector: 'app-organic-photo',
@@ -39,9 +39,10 @@ export class OrganicPhoto {
   readonly objectPosition = input<string>('center center');
   readonly eager = input<boolean>(false);
 
-  protected readonly hasError = signal(false);
+  private readonly failedSrc = signal<string | null>(null);
+  protected readonly hasError = computed(() => this.failedSrc() === this.src());
 
   protected onImageError(): void {
-    this.hasError.set(true);
+    this.failedSrc.set(this.src());
   }
 }

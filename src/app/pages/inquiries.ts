@@ -291,13 +291,36 @@ export class InquiriesPage {
   });
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       const ready = this.firebase.authReady();
       const user = this.firebase.user();
+      const isAdmin = this.firebase.isAdmin();
       if (ready && user && user.emailVerified) {
-        void this.loadInquiries();
+        void isAdmin; // Track admin state changes so query re-subscribes cleanly
+        this.loading.set(true);
+        this.errorMessage.set(null);
+        const unsubscribe = this.firebase.subscribeInquiries(
+          (records) => {
+            this.inquiries.set(records);
+            this.loading.set(false);
+          },
+          (errMsg) => {
+            this.loading.set(false);
+            if (errMsg.includes('Quota exceeded')) {
+              this.errorMessage.set(
+                'Firestore daily quota has been exceeded. Quota resets at midnight Pacific time.',
+              );
+            } else {
+              this.errorMessage.set(
+                'Could not sync saved inquiries from Firestore. Please check account permissions.',
+              );
+            }
+          },
+        );
+        onCleanup(() => unsubscribe());
       } else if (ready && !user) {
         this.inquiries.set([]);
+        this.loading.set(false);
       }
     });
   }

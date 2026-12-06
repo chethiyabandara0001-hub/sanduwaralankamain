@@ -32,6 +32,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/inquiries').then((m) => m.InquiriesPage),
   },
   {
+    path: 'admin',
+    title: 'Admin Panel — Sanduwara Lanka',
+    loadComponent: () => import('./pages/admin').then((m) => m.AdminPage),
+  },
+  {
     path: 'privacy-policy',
     title: 'Privacy Policy — Sanduwara Lanka',
     data: {legalType: 'privacy'},

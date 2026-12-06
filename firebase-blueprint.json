@@ -112,6 +112,156 @@
         }
       },
       "required": ["email", "createdAt"]
+    },
+    "MaterialAvailability": {
+      "title": "MaterialAvailability",
+      "description": "Complete material catalog item and seasonal availability managed by administrators in Firestore, including device-uploaded images and text synced live to the public site.",
+      "type": "object",
+      "properties": {
+        "materialSlug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Material catalog identifier matching the document ID."
+        },
+        "index": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10,
+          "description": "Display order index label such as 01, 02, 03."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Material title displayed across the website."
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["available", "seasonal-limited", "by-quotation"],
+          "description": "Current commercial seasonal supply availability."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 220,
+          "description": "Short factual note on current seasonal supply or lead time."
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 320,
+          "description": "Published summary synced to Home and overview sections."
+        },
+        "fullDescription": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 900,
+          "description": "Published material description synced to the Products page."
+        },
+        "applications": {
+          "type": "array",
+          "description": "List of 1 to 6 typical commercial applications."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400000,
+          "description": "Material photograph (compressed device upload data URL or asset/HTTPS URL) stored in Firestore."
+        },
+        "imageAlt": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 220,
+          "description": "Accessible alt description for the material photograph."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether this material record is published live to the public website."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "materialSlug",
+        "index",
+        "name",
+        "availability",
+        "note",
+        "shortDescription",
+        "fullDescription",
+        "applications",
+        "imageUrl",
+        "imageAlt",
+        "published",
+        "updatedAt"
+      ]
+    },
+    "SupplyUpdate": {
+      "title": "SupplyUpdate",
+      "description": "Admin-published commercial supply notice or seasonal harvest bulletin with optional device-uploaded image synced live from Firestore to the public website.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Concise notice headline."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600,
+          "description": "Factual commercial supply details."
+        },
+        "materialSlug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Target material slug or 'all'."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400000,
+          "description": "Optional compressed image data URL uploaded from device or asset/HTTPS URL."
+        },
+        "imageAlt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 220,
+          "description": "Optional accessible image alt text."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Controls live public visibility on the website."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the notice was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest edit."
+        }
+      },
+      "required": [
+        "title",
+        "summary",
+        "materialSlug",
+        "imageUrl",
+        "imageAlt",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -126,6 +276,18 @@
         "$ref": "#/entities/AdminUser"
       },
       "description": "Read-only admin membership records for RBAC verification."
+    },
+    "/materialAvailability/{materialSlug}": {
+      "schema": {
+        "$ref": "#/entities/MaterialAvailability"
+      },
+      "description": "Non-PII material catalog items, seasonal availability, and device-uploaded images. Public read for published records; admin-only write."
+    },
+    "/supplyUpdates/{updateId}": {
+      "schema": {
+        "$ref": "#/entities/SupplyUpdate"
+      },
+      "description": "Non-PII admin-published commercial supply updates and images synced live to the storefront. Public read strictly for published documents; admin-only write."
     }
   }
 }

@@ -19,7 +19,9 @@ export const BLUEPRINT_LIMITS = {
   messageMin: 10,
   messageMax: 2000,
   materialsMin: 1,
-  materialsMax: 3,
+  materialsMax: 8,
+  materialSlugMin: 2,
+  materialSlugMax: 80,
   uidMax: 128,
 } as const;
 
@@ -28,6 +30,7 @@ export const BLUEPRINT_PATTERNS = {
   email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
   phone: /^[+0-9()\s-]{7,30}$/,
   uid: /^[a-zA-Z0-9_-]*$/,
+  materialSlug: /^[a-z0-9-]{2,80}$/,
 } as const;
 
 export interface QuotationInquiryInput {
@@ -64,19 +67,42 @@ export interface SubmittedQuotation extends QuotationInquiryInput {
 
 const PHONE_DIGIT_PATTERN = /\d/g;
 
-export function resolveMaterialBySlug(slug: string | null | undefined): MaterialItem | null {
+export function resolveMaterialBySlug(
+  slug: string | null | undefined,
+  customCatalog: readonly MaterialItem[] = MATERIALS,
+): MaterialItem | null {
   if (!slug) {
     return null;
   }
   const normalized = slug.trim().toLowerCase();
-  return MATERIALS.find((item) => item.slug === normalized) ?? null;
+  return (
+    customCatalog.find((item) => item.slug === normalized) ??
+    MATERIALS.find((item) => item.slug === normalized) ??
+    null
+  );
+}
+
+export function isValidMaterialSlugFormat(slug: string): boolean {
+  return BLUEPRINT_PATTERNS.materialSlug.test((slug ?? '').trim());
+}
+
+export function humanizeMaterialSlug(slug: string): string {
+  const known = resolveMaterialBySlug(slug);
+  if (known) {
+    return known.name;
+  }
+  return slug
+    .split('-')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
 }
 
 export function sanitizeInquiryInput(input: QuotationInquiryInput): QuotationInquiryInput {
-  const validSlugs = new Set<MaterialSlug>(MATERIALS.map((m) => m.slug));
   const uniqueMaterials: MaterialSlug[] = [];
-  for (const slug of input.materials ?? []) {
-    if (validSlugs.has(slug) && !uniqueMaterials.includes(slug)) {
+  for (const rawSlug of input.materials ?? []) {
+    const slug = (rawSlug ?? '').trim().toLowerCase();
+    if (isValidMaterialSlugFormat(slug) && !uniqueMaterials.includes(slug)) {
       uniqueMaterials.push(slug);
     }
     if (uniqueMaterials.length >= BLUEPRINT_LIMITS.materialsMax) {
@@ -136,8 +162,9 @@ export function validateQuotationInquiry(
     errors.phone = 'Please enter a valid phone number (7 to 15 digits).';
   }
 
-  const validSlugs = new Set<string>(MATERIALS.map((m) => m.slug));
-  const selectedValid = (input.materials ?? []).filter((slug) => validSlugs.has(slug));
+  const selectedValid = (input.materials ?? []).filter((slug) =>
+    isValidMaterialSlugFormat((slug ?? '').trim().toLowerCase()),
+  );
   if (
     selectedValid.length < BLUEPRINT_LIMITS.materialsMin ||
     selectedValid.length > BLUEPRINT_LIMITS.materialsMax
@@ -173,9 +200,12 @@ export function generateInquiryReference(now: Date = new Date()): string {
   return `SL-${year}${month}${day}-${hours}${mins}${secs}`;
 }
 
-export function formatMaterialLabels(slugs: MaterialSlug[]): string {
+export function formatMaterialLabels(
+  slugs: MaterialSlug[],
+  customCatalog: readonly MaterialItem[] = MATERIALS,
+): string {
   const labels = slugs
-    .map((slug) => resolveMaterialBySlug(slug)?.name)
+    .map((slug) => resolveMaterialBySlug(slug, customCatalog)?.name ?? humanizeMaterialSlug(slug))
     .filter((name): name is string => Boolean(name));
   return labels.length > 0 ? labels.join(', ') : 'Coconut Raw Materials';
 }

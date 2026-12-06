@@ -1,7 +1,9 @@
+import {DatePipe} from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -9,12 +11,18 @@ import {
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {
-  MATERIALS,
   PROCESS_STEPS,
   SITE_IMAGES,
   SUSTAINABILITY_SEQUENCE,
   WHY_CHOOSE_US,
 } from '../data/catalog';
+import {
+  formatSupplyScopeLabel,
+  getAvailabilityMeta,
+  MaterialAvailabilityStatus,
+  SupplyUpdateScope,
+} from '../utils/admin';
+import {FirebaseClient} from '../services/firebase';
 import {OrganicPhoto} from '../components/organic-photo';
 import {ContactCtaBanner} from '../components/contact-cta-banner';
 import {LineIcon} from '../components/line-icon';
@@ -22,7 +30,7 @@ import {GsapMotion} from '../services/gsap-motion';
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, MatIconModule, OrganicPhoto, ContactCtaBanner, LineIcon],
+  imports: [DatePipe, RouterLink, MatIconModule, OrganicPhoto, ContactCtaBanner, LineIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- 1. Asymmetrical Split-Screen Hero -->
@@ -115,7 +123,7 @@ import {GsapMotion} from '../services/gsap-motion';
       </div>
     </section>
 
-    <!-- 2. Our Materials Section (Asymmetrical Editorial Showcase — Zero Cards) -->
+    <!-- 2. Our Materials Section (Live Firestore Catalog & Uploaded Images) -->
     <section aria-labelledby="materials-heading" class="w-full bg-white py-20 lg:py-28">
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
         <div data-gsap="reveal" class="mx-auto max-w-2xl text-center">
@@ -140,152 +148,130 @@ import {GsapMotion} from '../services/gsap-motion';
           </p>
         </div>
 
-        <!-- Product 1: Full Asymmetric Horizontal Feature -->
-        @let husks = materials[0];
-        <article
-          class="mt-16 grid grid-cols-1 items-center gap-10 lg:mt-20 lg:grid-cols-12 lg:gap-16"
-        >
-          <div data-gsap="photo" class="lg:col-span-7">
-            <div class="relative">
-              <div
-                class="pointer-events-none absolute -bottom-4 -left-4 hidden h-full w-full rounded-[5.5rem_2.25rem_6.5rem_2.25rem] bg-[#EAF4E9] lg:block"
-                aria-hidden="true"
-              ></div>
-              <app-organic-photo
-                [src]="husks.image"
-                [alt]="husks.imageAlt"
-                containerClass="organic-shape-husks relative aspect-[16/10] w-full"
-                imageClass="hover:scale-[1.03]"
-              />
-            </div>
-          </div>
-
-          <div data-gsap="reveal" class="lg:col-span-5">
-            <span class="font-[var(--font-display)] text-sm font-bold tracking-[0.12em] text-[#16864A] tabular-nums">
-              {{ husks.index }}
-            </span>
-            <h3 class="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#102C3F] sm:text-3xl">
-              {{ husks.name }}
-            </h3>
-            <p class="mt-4 text-base leading-relaxed text-[#29526D]">
-              {{ husks.shortDescription }}
-            </p>
-            <div class="mt-6">
-              <a
-                routerLink="/products"
-                [fragment]="husks.slug"
-                class="group inline-flex min-h-[40px] items-center gap-2 text-[15px] font-semibold text-[#16864A] transition-colors hover:text-[#116D3B]"
-              >
-                <span>Learn More</span>
-                <mat-icon
-                  class="!h-[18px] !w-[18px] !text-[18px] transition-transform duration-200 group-hover:translate-x-1"
+        @if (featuredMaterial(); as primary) {
+          <!-- Featured Primary Material: Full Asymmetric Horizontal Feature -->
+          <article
+            class="mt-16 grid grid-cols-1 items-center gap-10 lg:mt-20 lg:grid-cols-12 lg:gap-16"
+          >
+            <div data-gsap="photo" class="lg:col-span-7">
+              <div class="relative">
+                <div
+                  class="pointer-events-none absolute -bottom-4 -left-4 hidden h-full w-full rounded-[5.5rem_2.25rem_6.5rem_2.25rem] bg-[#EAF4E9] lg:block"
                   aria-hidden="true"
-                >
-                  arrow_forward
-                </mat-icon>
-              </a>
+                ></div>
+                <app-organic-photo
+                  [src]="primary.image"
+                  [alt]="primary.imageAlt"
+                  containerClass="organic-shape-husks relative aspect-[16/10] w-full"
+                  imageClass="hover:scale-[1.03]"
+                />
+              </div>
             </div>
+
+            <div data-gsap="reveal" class="lg:col-span-5">
+              <span class="font-[var(--font-display)] text-sm font-bold tracking-[0.12em] text-[#16864A] tabular-nums">
+                {{ primary.index }}
+                @if (primary.publishedRecord; as pub) {
+                  · {{ availabilityLabel(pub.availability) }}
+                }
+              </span>
+              <h3 class="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#102C3F] sm:text-3xl">
+                {{ primary.name }}
+              </h3>
+              <p class="mt-4 text-base leading-relaxed text-[#29526D]">
+                {{ primary.shortDescription }}
+              </p>
+              <div class="mt-6">
+                <a
+                  routerLink="/products"
+                  [fragment]="primary.slug"
+                  class="group inline-flex min-h-[40px] items-center gap-2 text-[15px] font-semibold text-[#16864A] transition-colors hover:text-[#116D3B]"
+                >
+                  <span>Learn More</span>
+                  <mat-icon
+                    class="!h-[18px] !w-[18px] !text-[18px] transition-transform duration-200 group-hover:translate-x-1"
+                    aria-hidden="true"
+                  >
+                    arrow_forward
+                  </mat-icon>
+                </a>
+              </div>
+            </div>
+          </article>
+        }
+
+        <!-- Remaining Catalog Materials: Staggered Asymmetric Editorial Spread -->
+        @if (secondaryMaterials().length > 0) {
+          <div
+            class="mt-20 grid grid-cols-1 items-start gap-16 lg:mt-28 lg:grid-cols-12 lg:gap-14"
+          >
+            @for (item of secondaryMaterials(); track item.slug; let idx = $index) {
+              <article
+                [class]="
+                  idx % 2 === 0
+                    ? 'lg:col-span-7'
+                    : 'lg:col-span-5 lg:mt-20'
+                "
+              >
+                <div data-gsap="photo" class="relative">
+                  <div
+                    class="pointer-events-none absolute hidden h-full w-full lg:block"
+                    [class]="
+                      idx % 2 === 0
+                        ? '-bottom-3 -right-3 rounded-[2.25rem_6rem_2.75rem_5.5rem] bg-[#DDF3FA]/75'
+                        : '-bottom-3 -left-3 rounded-[5rem_2.5rem_2.5rem_6rem] bg-[#EAF4E9]'
+                    "
+                    aria-hidden="true"
+                  ></div>
+                  <app-organic-photo
+                    [src]="item.image"
+                    [alt]="item.imageAlt"
+                    [containerClass]="
+                      (idx % 2 === 0 ? 'organic-shape-fibre' : 'organic-shape-chips') +
+                      ' relative aspect-[4/3] w-full'
+                    "
+                    imageClass="hover:scale-[1.03]"
+                  />
+                </div>
+
+                <div data-gsap="reveal" class="mt-8 max-w-lg">
+                  <span class="font-[var(--font-display)] text-sm font-bold tracking-[0.12em] text-[#16864A] tabular-nums">
+                    {{ item.index }}
+                    @if (item.publishedRecord; as pub) {
+                      · {{ availabilityLabel(pub.availability) }}
+                    }
+                  </span>
+                  <h3 class="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#102C3F] sm:text-3xl">
+                    {{ item.name }}
+                  </h3>
+                  <p class="mt-3 text-base leading-relaxed text-[#29526D]">
+                    {{ item.shortDescription }}
+                  </p>
+                  <div class="mt-5">
+                    <a
+                      routerLink="/products"
+                      [fragment]="item.slug"
+                      class="group inline-flex min-h-[40px] items-center gap-2 text-[15px] font-semibold text-[#16864A] transition-colors hover:text-[#116D3B]"
+                    >
+                      <span>Learn More</span>
+                      <mat-icon
+                        class="!h-[18px] !w-[18px] !text-[18px] transition-transform duration-200 group-hover:translate-x-1"
+                        aria-hidden="true"
+                      >
+                        arrow_forward
+                      </mat-icon>
+                    </a>
+                  </div>
+                </div>
+              </article>
+            }
           </div>
-        </article>
-
-        <!-- Products 2 & 3: Staggered Asymmetric Editorial Spread -->
-        @let coir = materials[1];
-        @let chips = materials[2];
-        <div
-          class="mt-20 grid grid-cols-1 items-start gap-16 lg:mt-28 lg:grid-cols-12 lg:gap-14"
-        >
-          <!-- Product 2: Wider 7-Col Coir Fibre -->
-          <article class="lg:col-span-7">
-            <div data-gsap="photo" class="relative">
-              <div
-                class="pointer-events-none absolute -bottom-3 -right-3 hidden h-full w-full rounded-[2.25rem_6rem_2.75rem_5.5rem] bg-[#DDF3FA]/75 lg:block"
-                aria-hidden="true"
-              ></div>
-              <app-organic-photo
-                [src]="coir.image"
-                [alt]="coir.imageAlt"
-                containerClass="organic-shape-fibre relative aspect-[4/3] w-full"
-                imageClass="hover:scale-[1.03]"
-              />
-            </div>
-
-            <div data-gsap="reveal" class="mt-8 max-w-lg">
-              <span class="font-[var(--font-display)] text-sm font-bold tracking-[0.12em] text-[#16864A] tabular-nums">
-                {{ coir.index }}
-              </span>
-              <h3 class="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#102C3F] sm:text-3xl">
-                {{ coir.name }}
-              </h3>
-              <p class="mt-3 text-base leading-relaxed text-[#29526D]">
-                {{ coir.shortDescription }}
-              </p>
-              <div class="mt-5">
-                <a
-                  routerLink="/products"
-                  [fragment]="coir.slug"
-                  class="group inline-flex min-h-[40px] items-center gap-2 text-[15px] font-semibold text-[#16864A] transition-colors hover:text-[#116D3B]"
-                >
-                  <span>Learn More</span>
-                  <mat-icon
-                    class="!h-[18px] !w-[18px] !text-[18px] transition-transform duration-200 group-hover:translate-x-1"
-                    aria-hidden="true"
-                  >
-                    arrow_forward
-                  </mat-icon>
-                </a>
-              </div>
-            </div>
-          </article>
-
-          <!-- Product 3: Offset 5-Col Husk Chips -->
-          <article class="lg:col-span-5 lg:mt-20">
-            <div data-gsap="photo" class="relative">
-              <div
-                class="pointer-events-none absolute -bottom-3 -left-3 hidden h-full w-full rounded-[5rem_2.5rem_2.5rem_6rem] bg-[#EAF4E9] lg:block"
-                aria-hidden="true"
-              ></div>
-              <app-organic-photo
-                [src]="chips.image"
-                [alt]="chips.imageAlt"
-                containerClass="organic-shape-chips relative aspect-[4/3] w-full"
-                imageClass="hover:scale-[1.03]"
-              />
-            </div>
-
-            <div data-gsap="reveal" class="mt-8">
-              <span class="font-[var(--font-display)] text-sm font-bold tracking-[0.12em] text-[#16864A] tabular-nums">
-                {{ chips.index }}
-              </span>
-              <h3 class="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#102C3F] sm:text-3xl">
-                {{ chips.name }}
-              </h3>
-              <p class="mt-3 text-base leading-relaxed text-[#29526D]">
-                {{ chips.shortDescription }}
-              </p>
-              <div class="mt-5">
-                <a
-                  routerLink="/products"
-                  [fragment]="chips.slug"
-                  class="group inline-flex min-h-[40px] items-center gap-2 text-[15px] font-semibold text-[#16864A] transition-colors hover:text-[#116D3B]"
-                >
-                  <span>Learn More</span>
-                  <mat-icon
-                    class="!h-[18px] !w-[18px] !text-[18px] transition-transform duration-200 group-hover:translate-x-1"
-                    aria-hidden="true"
-                  >
-                    arrow_forward
-                  </mat-icon>
-                </a>
-              </div>
-            </div>
-          </article>
-        </div>
+        }
       </div>
     </section>
 
     <!-- 3. Why Choose Us Section (Full-Width Pale Sky-Blue Open Columns) -->
     <section aria-labelledby="why-choose-heading" class="relative w-full">
-      <!-- Organic Wave Top Edge -->
       <div class="w-full overflow-hidden leading-none text-[#DDF3FA]" aria-hidden="true">
         <svg viewBox="0 0 1440 56" fill="none" preserveAspectRatio="none" class="h-10 w-full sm:h-14">
           <path
@@ -332,7 +318,6 @@ import {GsapMotion} from '../services/gsap-motion';
         </div>
       </div>
 
-      <!-- Organic Wave Bottom Edge -->
       <div class="w-full overflow-hidden leading-none text-[#F4FBFE]" aria-hidden="true">
         <svg viewBox="0 0 1440 56" fill="none" preserveAspectRatio="none" class="h-10 w-full sm:h-14">
           <path
@@ -368,13 +353,11 @@ import {GsapMotion} from '../services/gsap-motion';
         >
           @for (step of processSteps; track step.stepNumber; let isLast = $last) {
             <li data-gsap="stagger-item" class="relative flex flex-col">
-              <!-- Mobile vertical timeline indicator -->
               <span
                 class="absolute -left-[35px] top-3 h-3.5 w-3.5 rounded-full border-2 border-[#16864A] bg-white lg:hidden"
                 aria-hidden="true"
               ></span>
 
-              <!-- Step Number + Desktop Connecting Line -->
               <div class="flex items-center gap-4">
                 <span
                   class="font-[var(--font-display)] text-5xl font-extrabold leading-none tracking-[-0.03em] text-[#BEE6F4] tabular-nums sm:text-6xl"
@@ -469,7 +452,6 @@ import {GsapMotion} from '../services/gsap-motion';
               and industrial applications.
             </p>
 
-            <!-- Subtle Visual Resource Sequence -->
             <div
               class="mt-10 grid grid-cols-1 gap-6 border-t border-[#102C3F]/10 pt-8 sm:grid-cols-3 sm:gap-4"
             >
@@ -516,6 +498,63 @@ import {GsapMotion} from '../services/gsap-motion';
       </div>
     </section>
 
+    <!-- 5b. Live Admin-Published Supply Notices & Uploaded Images (Synced from Firestore) -->
+    @if (latestUpdates().length > 0) {
+      <section
+        aria-labelledby="home-supply-updates-heading"
+        class="w-full border-t border-[#102C3F]/8 bg-white py-16 lg:py-20"
+      >
+        <div class="mx-auto max-w-7xl px-6 lg:px-10">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
+                Supply Updates
+              </span>
+              <h2
+                id="home-supply-updates-heading"
+                class="mt-2 text-2xl font-extrabold tracking-[-0.02em] text-[#102C3F] sm:text-3xl"
+              >
+                Current Commercial Supply Notices.
+              </h2>
+            </div>
+            <a
+              routerLink="/products"
+              class="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-[#16864A] transition-colors hover:text-[#116D3B]"
+            >
+              <span>View Materials & Availability</span>
+              <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+            </a>
+          </div>
+
+          <div class="mt-10 grid grid-cols-1 gap-8 border-t border-[#102C3F]/10 pt-8 md:grid-cols-3">
+            @for (notice of latestUpdates(); track notice.id) {
+              <article class="flex flex-col border-l-2 border-[#16864A]/45 pl-5">
+                @if (notice.imageUrl) {
+                  <div class="mb-4 overflow-hidden rounded-2xl aspect-[16/10] bg-[#EAF4E9]">
+                    <img
+                      [src]="notice.imageUrl"
+                      [alt]="notice.imageAlt || notice.title"
+                      referrerpolicy="no-referrer"
+                      loading="lazy"
+                      class="h-full w-full object-cover"
+                    />
+                  </div>
+                }
+                <p class="text-xs font-bold tracking-[0.08em] text-[#16864A] uppercase">
+                  {{ scopeLabel(notice.materialSlug) }}
+                </p>
+                <h3 class="mt-2 text-lg font-bold text-[#102C3F]">{{ notice.title }}</h3>
+                <p class="mt-2 text-sm leading-relaxed text-[#29526D]">{{ notice.summary }}</p>
+                <p class="mt-3 text-xs text-[#4A687C] tabular-nums">
+                  {{ notice.updatedAtIso | date: 'MMM d, y' }}
+                </p>
+              </article>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
     <!-- 6. Full-Width Contact CTA Banner -->
     <app-contact-cta-banner [backgroundImage]="images.plantationLandscape" />
   `,
@@ -524,16 +563,32 @@ export class HomePage {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   private readonly gsapMotion = inject(GsapMotion);
+  private readonly firebase = inject(FirebaseClient);
 
   protected readonly images = SITE_IMAGES;
-  protected readonly materials = MATERIALS;
   protected readonly whyChooseUs = WHY_CHOOSE_US;
   protected readonly processSteps = PROCESS_STEPS;
   protected readonly sustainabilitySequence = SUSTAINABILITY_SEQUENCE;
+
+  protected readonly liveMaterials = this.firebase.liveCatalogMaterials;
+
+  protected readonly featuredMaterial = computed(() => this.liveMaterials()[0] ?? null);
+
+  protected readonly secondaryMaterials = computed(() => this.liveMaterials().slice(1));
+
+  protected readonly latestUpdates = computed(() => this.firebase.publishedUpdates().slice(0, 3));
 
   constructor() {
     afterNextRender(() => {
       this.gsapMotion.animatePage(this.host.nativeElement, this.destroyRef);
     });
+  }
+
+  protected availabilityLabel(status: MaterialAvailabilityStatus): string {
+    return getAvailabilityMeta(status).shortLabel;
+  }
+
+  protected scopeLabel(scope: SupplyUpdateScope): string {
+    return formatSupplyScopeLabel(scope, this.liveMaterials());
   }
 }

@@ -1,3 +1,4 @@
+import {DatePipe} from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -10,8 +11,16 @@ import {
 } from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
-import {BUSINESS_INFO, MATERIALS, MaterialSlug, SITE_IMAGES} from '../data/catalog';
+import {BUSINESS_INFO, MaterialSlug, SITE_IMAGES} from '../data/catalog';
 import {buildWhatsAppUrl} from '../utils/inquiry';
+import {
+  formatSupplyScopeLabel,
+  getAvailabilityMeta,
+  LiveMaterialView,
+  MaterialAvailabilityStatus,
+  SupplyUpdateScope,
+} from '../utils/admin';
+import {FirebaseClient} from '../services/firebase';
 import {OrganicPhoto} from '../components/organic-photo';
 import {ContactCtaBanner} from '../components/contact-cta-banner';
 import {GsapMotion} from '../services/gsap-motion';
@@ -20,7 +29,7 @@ type ProductFilter = 'all' | MaterialSlug;
 
 @Component({
   selector: 'app-products-page',
-  imports: [RouterLink, MatIconModule, OrganicPhoto, ContactCtaBanner],
+  imports: [DatePipe, RouterLink, MatIconModule, OrganicPhoto, ContactCtaBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Opening Editorial Header Band -->
@@ -53,13 +62,13 @@ type ProductFilter = 'all' | MaterialSlug;
           </p>
         </div>
 
-        <!-- Functional Filter Bar -->
+        <!-- Functional Filter Bar (Synced with Live Firestore Materials) -->
         <div
           role="group"
           aria-label="Filter materials"
           class="mt-10 flex flex-wrap items-center gap-2 border-t border-[#102C3F]/10 pt-7"
         >
-          @for (tab of filterTabs; track tab.value) {
+          @for (tab of filterTabs(); track tab.value) {
             <button
               type="button"
               (click)="selectFilter(tab.value)"
@@ -78,7 +87,7 @@ type ProductFilter = 'all' | MaterialSlug;
       </div>
     </section>
 
-    <!-- Full-Width Alternating Asymmetrical Product Showcases -->
+    <!-- Full-Width Alternating Asymmetrical Product Showcases (Live Firestore Synced) -->
     <div class="w-full">
       @for (material of visibleMaterials(); track material.slug; let i = $index) {
         <section
@@ -88,7 +97,7 @@ type ProductFilter = 'all' | MaterialSlug;
         >
           <div class="mx-auto max-w-7xl px-6 lg:px-10">
             <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
-              <!-- Image Column -->
+              <!-- Image Column (Renders Device-Uploaded Firestore Image or Asset) -->
               <div
                 data-gsap="photo"
                 class="lg:col-span-6"
@@ -143,9 +152,20 @@ type ProductFilter = 'all' | MaterialSlug;
                   </ul>
                 </div>
 
-                <p class="mt-6 text-sm leading-relaxed text-[#4A687C]">
-                  {{ material.supplyContext }}
-                </p>
+                @if (material.publishedRecord; as liveAvailability) {
+                  <div class="mt-6 border-l-2 border-[#16864A] pl-4">
+                    <p class="text-xs font-bold tracking-[0.08em] text-[#16864A] uppercase">
+                      {{ availabilityLabel(liveAvailability.availability) }}
+                    </p>
+                    <p class="mt-1 text-sm leading-relaxed text-[#4A687C]">
+                      {{ liveAvailability.note || material.supplyContext }}
+                    </p>
+                  </div>
+                } @else {
+                  <p class="mt-6 text-sm leading-relaxed text-[#4A687C]">
+                    {{ material.supplyContext }}
+                  </p>
+                }
 
                 <div class="mt-8 flex flex-wrap items-center gap-4">
                   <a
@@ -163,7 +183,7 @@ type ProductFilter = 'all' | MaterialSlug;
                     rel="noopener noreferrer"
                     class="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#102C3F]/20 bg-white/80 px-6 py-2.5 text-sm font-semibold text-[#102C3F] transition-colors duration-200 hover:border-[#16864A] hover:text-[#16864A] whitespace-nowrap"
                   >
-                    <mat-icon class="!h-[18px] !w-[18px] !text-[18px] text-[#16864A]" aria-hidden="true">chat</mat-icon>
+                    <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !text-[#16864A]" aria-hidden="true">chat</mat-icon>
                     <span>Ask on WhatsApp</span>
                   </a>
                 </div>
@@ -173,6 +193,67 @@ type ProductFilter = 'all' | MaterialSlug;
         </section>
       }
     </div>
+
+    <!-- Live Admin-Published Supply Updates & Device-Uploaded Photos -->
+    @if (visibleUpdates().length > 0) {
+      <section
+        aria-labelledby="live-supply-updates-heading"
+        class="w-full border-t border-[#102C3F]/8 bg-white py-16 lg:py-20"
+      >
+        <div class="mx-auto max-w-7xl px-6 lg:px-10">
+          <div class="max-w-2xl">
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
+                Current Supply Notices
+              </span>
+              <span class="h-px w-10 bg-[#16864A]/45" aria-hidden="true"></span>
+            </div>
+            <h2
+              id="live-supply-updates-heading"
+              class="mt-3 text-2xl font-extrabold tracking-[-0.02em] text-[#102C3F] sm:text-3xl"
+            >
+              Latest Seasonal Availability & Supply Updates.
+            </h2>
+          </div>
+
+          <div class="mt-10 divide-y divide-[#102C3F]/10 border-y border-[#102C3F]/10">
+            @for (notice of visibleUpdates(); track notice.id) {
+              <article class="grid grid-cols-1 gap-6 py-7 lg:grid-cols-12 lg:items-center lg:gap-10">
+                <div class="lg:col-span-3">
+                  <p class="text-xs font-bold tracking-[0.08em] text-[#16864A] uppercase">
+                    {{ scopeLabel(notice.materialSlug) }}
+                  </p>
+                  <p class="mt-1 text-xs text-[#4A687C] tabular-nums">
+                    Updated {{ notice.updatedAtIso | date: 'MMM d, y' }}
+                  </p>
+                </div>
+
+                @if (notice.imageUrl) {
+                  <div class="lg:col-span-3">
+                    <div class="overflow-hidden rounded-2xl aspect-[16/10] bg-[#EAF4E9]">
+                      <img
+                        [src]="notice.imageUrl"
+                        [alt]="notice.imageAlt || notice.title"
+                        referrerpolicy="no-referrer"
+                        loading="lazy"
+                        class="h-full w-full object-cover"
+                      />
+                    </div>
+                  </div>
+                }
+
+                <div [class]="notice.imageUrl ? 'lg:col-span-6' : 'lg:col-span-9'">
+                  <h3 class="text-lg font-bold text-[#102C3F]">{{ notice.title }}</h3>
+                  <p class="mt-2 text-[15px] leading-relaxed text-[#29526D]">
+                    {{ notice.summary }}
+                  </p>
+                </div>
+              </article>
+            }
+          </div>
+        </div>
+      </section>
+    }
 
     <!-- Supply Clarity Band -->
     <section
@@ -214,9 +295,41 @@ export class ProductsPage {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   private readonly gsapMotion = inject(GsapMotion);
+  private readonly firebase = inject(FirebaseClient);
 
   protected readonly images = SITE_IMAGES;
   protected readonly activeFilter = signal<ProductFilter>('all');
+
+  protected readonly liveMaterials = this.firebase.liveCatalogMaterials;
+
+  protected readonly filterTabs = computed<{label: string; value: ProductFilter}[]>(() => [
+    {label: 'All Materials', value: 'all'},
+    ...this.liveMaterials().map((item) => ({
+      label: item.name,
+      value: item.slug,
+    })),
+  ]);
+
+  protected readonly visibleMaterials = computed<LiveMaterialView[]>(() => {
+    const current = this.activeFilter();
+    const list = this.liveMaterials();
+    if (current === 'all') {
+      return list;
+    }
+    const filtered = list.filter((item) => item.slug === current);
+    return filtered.length > 0 ? filtered : list;
+  });
+
+  protected readonly visibleUpdates = computed(() => {
+    const current = this.activeFilter();
+    const updates = this.firebase.publishedUpdates();
+    if (current === 'all') {
+      return updates;
+    }
+    return updates.filter(
+      (notice) => notice.materialSlug === 'all' || notice.materialSlug === current,
+    );
+  });
 
   constructor() {
     afterNextRender(() => {
@@ -224,20 +337,13 @@ export class ProductsPage {
     });
   }
 
-  protected readonly filterTabs: {label: string; value: ProductFilter}[] = [
-    {label: 'All Materials', value: 'all'},
-    {label: 'Coconut Husks', value: 'coconut-husks'},
-    {label: 'Coconut Coir Fibre', value: 'coconut-coir-fibre'},
-    {label: 'Coconut Husk Chips', value: 'coconut-husk-chips'},
-  ];
+  protected availabilityLabel(status: MaterialAvailabilityStatus): string {
+    return getAvailabilityMeta(status).label;
+  }
 
-  protected readonly visibleMaterials = computed(() => {
-    const current = this.activeFilter();
-    if (current === 'all') {
-      return MATERIALS;
-    }
-    return MATERIALS.filter((item) => item.slug === current);
-  });
+  protected scopeLabel(scope: SupplyUpdateScope): string {
+    return formatSupplyScopeLabel(scope, this.liveMaterials());
+  }
 
   protected selectFilter(filter: ProductFilter): void {
     this.activeFilter.set(filter);
