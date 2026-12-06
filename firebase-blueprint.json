@@ -167,8 +167,8 @@
         "imageUrl": {
           "type": "string",
           "minLength": 5,
-          "maxLength": 400000,
-          "description": "Material photograph (compressed device upload data URL or asset/HTTPS URL) stored in Firestore."
+          "maxLength": 900000,
+          "description": "High-resolution material photograph (device upload data URL or asset/HTTPS URL) stored in Firestore."
         },
         "imageAlt": {
           "type": "string",
@@ -228,8 +228,8 @@
         "imageUrl": {
           "type": "string",
           "minLength": 0,
-          "maxLength": 400000,
-          "description": "Optional compressed image data URL uploaded from device or asset/HTTPS URL."
+          "maxLength": 900000,
+          "description": "Optional high-resolution image data URL uploaded from device or asset/HTTPS URL."
         },
         "imageAlt": {
           "type": "string",
@@ -289,8 +289,8 @@
         "imageUrl": {
           "type": "string",
           "minLength": 0,
-          "maxLength": 400000,
-          "description": "Compressed device-uploaded image data URL, asset/HTTPS URL, or empty string when an optional section background image is cleared."
+          "maxLength": 900000,
+          "description": "High-resolution device-uploaded image data URL, asset/HTTPS URL, or empty string when an optional section background image is cleared."
         },
         "imageAlt": {
           "type": "string",

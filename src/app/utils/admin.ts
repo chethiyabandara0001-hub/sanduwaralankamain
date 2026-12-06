@@ -37,7 +37,7 @@ export const MATERIAL_AVAILABILITY_LIMITS = {
   applicationItemMin: 2,
   applicationItemMax: 160,
   imageUrlMin: 5,
-  imageUrlMax: 400000,
+  imageUrlMax: 900000,
   imageAltMin: 2,
   imageAltMax: 220,
 } as const;
@@ -47,7 +47,7 @@ export const SUPPLY_UPDATE_LIMITS = {
   titleMax: 120,
   summaryMin: 10,
   summaryMax: 600,
-  imageUrlMax: 400000,
+  imageUrlMax: 900000,
   imageAltMax: 220,
 } as const;
 
@@ -715,13 +715,113 @@ export function resolveLiveSiteImages(
   return result;
 }
 
+const SAFE_DATA_URL_TARGET_LENGTH = 860000;
+const PASSTHROUGH_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+
+function drawSteppedDownscale(
+  source: HTMLImageElement,
+  targetWidth: number,
+  targetHeight: number,
+  opaqueBackground: boolean,
+): HTMLCanvasElement {
+  let currentWidth = source.naturalWidth || source.width || targetWidth;
+  let currentHeight = source.naturalHeight || source.height || targetHeight;
+
+  let currentCanvas = document.createElement('canvas');
+  currentCanvas.width = currentWidth;
+  currentCanvas.height = currentHeight;
+  const initialCtx = currentCanvas.getContext('2d');
+  if (!initialCtx) {
+    throw new Error('Browser canvas image processor is unavailable.');
+  }
+  initialCtx.imageSmoothingEnabled = true;
+  initialCtx.imageSmoothingQuality = 'high';
+  if (opaqueBackground) {
+    initialCtx.fillStyle = '#FFFFFF';
+    initialCtx.fillRect(0, 0, currentWidth, currentHeight);
+  }
+  initialCtx.drawImage(source, 0, 0, currentWidth, currentHeight);
+
+  // Progressive 2x halving avoids single-pass canvas downscale blur on high-res photos
+  while (currentWidth > targetWidth * 2 || currentHeight > targetHeight * 2) {
+    const nextWidth = Math.max(targetWidth, Math.round(currentWidth * 0.5));
+    const nextHeight = Math.max(targetHeight, Math.round(currentHeight * 0.5));
+    const stepCanvas = document.createElement('canvas');
+    stepCanvas.width = nextWidth;
+    stepCanvas.height = nextHeight;
+    const stepCtx = stepCanvas.getContext('2d');
+    if (!stepCtx) {
+      break;
+    }
+    stepCtx.imageSmoothingEnabled = true;
+    stepCtx.imageSmoothingQuality = 'high';
+    stepCtx.drawImage(currentCanvas, 0, 0, nextWidth, nextHeight);
+    currentCanvas = stepCanvas;
+    currentWidth = nextWidth;
+    currentHeight = nextHeight;
+  }
+
+  if (currentWidth === targetWidth && currentHeight === targetHeight) {
+    return currentCanvas;
+  }
+
+  const finalCanvas = document.createElement('canvas');
+  finalCanvas.width = targetWidth;
+  finalCanvas.height = targetHeight;
+  const finalCtx = finalCanvas.getContext('2d');
+  if (!finalCtx) {
+    throw new Error('Browser canvas image processor is unavailable.');
+  }
+  finalCtx.imageSmoothingEnabled = true;
+  finalCtx.imageSmoothingQuality = 'high';
+  finalCtx.drawImage(currentCanvas, 0, 0, targetWidth, targetHeight);
+  return finalCanvas;
+}
+
+function encodeCanvasHighQuality(
+  canvas: HTMLCanvasElement,
+  hasTransparency: boolean,
+  targetLimit: number,
+): string | null {
+  if (hasTransparency) {
+    const pngUrl = canvas.toDataURL('image/png');
+    if (pngUrl.length <= targetLimit) {
+      return pngUrl;
+    }
+  }
+
+  for (const quality of [0.96, 0.92, 0.88, 0.84]) {
+    const webpUrl = canvas.toDataURL('image/webp', quality);
+    if (webpUrl.startsWith('data:image/webp;base64,') && webpUrl.length <= targetLimit) {
+      return webpUrl;
+    }
+  }
+
+  if (!hasTransparency) {
+    for (const quality of [0.95, 0.92, 0.88, 0.84]) {
+      const jpegUrl = canvas.toDataURL('image/jpeg', quality);
+      if (jpegUrl.length <= targetLimit) {
+        return jpegUrl;
+      }
+    }
+  }
+
+  return null;
+}
+
 /**
- * Compresses an image selected from the administrator's device into a high-clarity,
- * Firestore-safe JPEG data URL (`data:image/jpeg;base64,...`) strictly under 365,000 characters.
+ * Prepares an image selected from the administrator's device for Firestore storage
+ * while preserving full crispness and resolution (zero recompression when already
+ * within size/resolution limits; progressive multi-step high-quality WebP/JPEG otherwise).
  */
 export async function compressImageFileToDataUrl(
   file: File,
-  maxDimension = 1600,
+  maxDimension = 2200,
 ): Promise<string> {
   if (!file.type.startsWith('image/')) {
     throw new Error('Please choose a valid image file (JPEG, PNG, or WebP).');
@@ -741,59 +841,52 @@ export async function compressImageFileToDataUrl(
     img.src = rawDataUrl;
   });
 
-  let width = imgElement.naturalWidth || imgElement.width || 1280;
-  let height = imgElement.naturalHeight || imgElement.height || 960;
-  if (width > maxDimension || height > maxDimension) {
-    if (width >= height) {
-      height = Math.max(1, Math.round((height * maxDimension) / width));
-      width = maxDimension;
+  const naturalWidth = imgElement.naturalWidth || imgElement.width || 1280;
+  const naturalHeight = imgElement.naturalHeight || imgElement.height || 960;
+
+  // Preserve original quality losslessly when file is already within Firestore and display bounds
+  if (
+    PASSTHROUGH_IMAGE_MIME_TYPES.has(file.type.toLowerCase()) &&
+    isValidImagePayloadFormat(rawDataUrl) &&
+    rawDataUrl.length <= SAFE_DATA_URL_TARGET_LENGTH &&
+    Math.max(naturalWidth, naturalHeight) <= 2560
+  ) {
+    return rawDataUrl;
+  }
+
+  const isPng = file.type.toLowerCase() === 'image/png';
+  let baseWidth = naturalWidth;
+  let baseHeight = naturalHeight;
+  if (baseWidth > maxDimension || baseHeight > maxDimension) {
+    if (baseWidth >= baseHeight) {
+      baseHeight = Math.max(1, Math.round((baseHeight * maxDimension) / baseWidth));
+      baseWidth = maxDimension;
     } else {
-      width = Math.max(1, Math.round((width * maxDimension) / height));
-      height = maxDimension;
+      baseWidth = Math.max(1, Math.round((baseWidth * maxDimension) / baseHeight));
+      baseHeight = maxDimension;
     }
   }
 
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Browser canvas image processor is unavailable.');
-  }
+  for (const scale of [1, 0.86, 0.72, 0.58]) {
+    const targetWidth = Math.max(1, Math.round(baseWidth * scale));
+    const targetHeight = Math.max(1, Math.round(baseHeight * scale));
+    const canvas = drawSteppedDownscale(imgElement, targetWidth, targetHeight, !isPng);
+    const encoded = encodeCanvasHighQuality(canvas, isPng, SAFE_DATA_URL_TARGET_LENGTH);
+    if (encoded) {
+      return encoded;
+    }
 
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, width, height);
-  ctx.drawImage(imgElement, 0, 0, width, height);
-
-  const qualities = [0.9, 0.82, 0.74, 0.65, 0.55];
-  for (const quality of qualities) {
-    const dataUrl = canvas.toDataURL('image/jpeg', quality);
-    if (dataUrl.length <= 365000) {
-      return dataUrl;
+    if (isPng) {
+      // Final transparent-to-white JPEG fallback only if high-quality WebP/PNG still exceeds Firestore ceiling
+      const opaqueCanvas = drawSteppedDownscale(imgElement, targetWidth, targetHeight, true);
+      const jpegFallback = encodeCanvasHighQuality(opaqueCanvas, false, SAFE_DATA_URL_TARGET_LENGTH);
+      if (jpegFallback) {
+        return jpegFallback;
+      }
     }
   }
 
-  // Fallback high-res resize if high-detail texture still exceeds 365k chars
-  const compactCanvas = document.createElement('canvas');
-  compactCanvas.width = Math.max(1, Math.round(width * 0.8));
-  compactCanvas.height = Math.max(1, Math.round(height * 0.8));
-  const compactCtx = compactCanvas.getContext('2d');
-  if (!compactCtx) {
-    throw new Error('Could not compress image within Firestore document limits.');
-  }
-  compactCtx.imageSmoothingEnabled = true;
-  compactCtx.imageSmoothingQuality = 'high';
-  compactCtx.fillStyle = '#FFFFFF';
-  compactCtx.fillRect(0, 0, compactCanvas.width, compactCanvas.height);
-  compactCtx.drawImage(canvas, 0, 0, compactCanvas.width, compactCanvas.height);
-
-  const compactUrl = compactCanvas.toDataURL('image/jpeg', 0.74);
-  if (compactUrl.length > MATERIAL_AVAILABILITY_LIMITS.imageUrlMax) {
-    throw new Error('Selected image is too large for Firestore. Please choose a smaller photo.');
-  }
-  return compactUrl;
+  throw new Error('Selected image is too large for Firestore. Please choose a smaller photo.');
 }
 
 export function computeInquiryMetrics(records: readonly PersistedInquiryRecord[]): InquiryMetrics {

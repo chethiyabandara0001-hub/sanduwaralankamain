@@ -23,6 +23,7 @@ import {
 } from '../utils/admin';
 import {FirebaseClient} from '../services/firebase';
 import {ContactCtaBanner} from '../components/contact-cta-banner';
+import {LocationMapSection} from '../components/location-map';
 import {GsapMotion} from '../services/gsap-motion';
 
 interface PartnerFeedbackItem {
@@ -34,7 +35,7 @@ interface PartnerFeedbackItem {
 
 @Component({
   selector: 'app-home-page',
-  imports: [DatePipe, RouterLink, MatIconModule, ContactCtaBanner],
+  imports: [DatePipe, RouterLink, MatIconModule, ContactCtaBanner, LocationMapSection],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- 1. Full-Bleed Split-Blend Hero Section (Matching Mockup Section 1) -->
@@ -46,16 +47,18 @@ interface PartnerFeedbackItem {
       <div class="relative w-full min-h-svh md:min-h-[640px] lg:min-h-[645px]">
         <div
           data-gsap="hero-media"
-          class="absolute inset-y-0 right-0 left-0 w-full overflow-hidden lg:left-auto lg:w-[64%] xl:w-[62%]"
+          class="absolute inset-y-0 right-0 left-0 w-full overflow-hidden bg-[#0B160E] lg:left-auto lg:w-[64%] lg:bg-[#E5ECE0] xl:w-[62%]"
         >
-          <img
-            #heroSlideImgEl
-            [src]="activeHeroSlide().imageUrl"
-            [alt]="activeHeroSlide().imageAlt"
-            referrerpolicy="no-referrer"
-            fetchpriority="high"
-            class="h-full w-full object-cover object-center"
-          />
+          @if (siteImagesReady()) {
+            <img
+              #heroSlideImgEl
+              [src]="activeHeroSlide().imageUrl"
+              [alt]="activeHeroSlide().imageAlt"
+              referrerpolicy="no-referrer"
+              fetchpriority="high"
+              class="h-full w-full object-cover object-center"
+            />
+          }
           <!-- Mobile Subtle Dark Botanical Gradient Scrim (Keeps Hero Image Rich & Header White Text Crisp) -->
           <div
             class="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B160E]/72 via-[#0B160E]/36 to-[#0B160E]/15 lg:hidden"
@@ -254,7 +257,7 @@ interface PartnerFeedbackItem {
       class="relative w-full overflow-hidden py-10 sm:py-12 lg:py-20"
       [class]="productsSection.imageUrl ? 'bg-[#0B160E]' : 'bg-[#FAF9F5]'"
     >
-      @if (productsSection.imageUrl) {
+      @if (siteImagesReady() && productsSection.imageUrl) {
         <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
           <img
             [src]="productsSection.imageUrl"
@@ -344,12 +347,14 @@ interface PartnerFeedbackItem {
                         : 'shadow-sm'
                   "
                 >
-                  <img
-                    [src]="card.image"
-                    [alt]="card.imageAlt"
-                    referrerpolicy="no-referrer"
-                    class="h-full w-full object-cover object-center"
-                  />
+                  @if (publicSyncReady()) {
+                    <img
+                      [src]="card.image"
+                      [alt]="card.imageAlt"
+                      referrerpolicy="no-referrer"
+                      class="h-full w-full object-cover object-center"
+                    />
+                  }
                   <!-- Compact Bottom-Only Scrim so Top 62% of Photo is 100% Bright & Clear -->
                   <div
                     class="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-black/80 via-black/35 to-transparent sm:h-[38%]"
@@ -389,13 +394,15 @@ interface PartnerFeedbackItem {
         <div class="grid grid-cols-1 items-center gap-9 sm:gap-10 lg:grid-cols-12 lg:gap-10">
           <!-- Left Column: Rounded Photo + Overlapping "100% Eco-Friendly" Floating Card -->
           <div data-gsap="photo" class="relative pb-6 lg:col-span-5">
-            <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
-              <img
-                [src]="siteImages()['home-sustainability-main'].imageUrl"
-                [alt]="siteImages()['home-sustainability-main'].imageAlt"
-                referrerpolicy="no-referrer"
-                class="aspect-[4/3] w-full object-cover object-center"
-              />
+            <div class="aspect-[4/3] w-full overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
+              @if (siteImagesReady()) {
+                <img
+                  [src]="siteImages()['home-sustainability-main'].imageUrl"
+                  [alt]="siteImages()['home-sustainability-main'].imageAlt"
+                  referrerpolicy="no-referrer"
+                  class="h-full w-full object-cover object-center"
+                />
+              }
             </div>
 
             <!-- Floating White "100% Eco-Friendly" Badge Card -->
@@ -440,17 +447,6 @@ interface PartnerFeedbackItem {
             <p class="mt-4 text-sm leading-relaxed text-[#4A554B] sm:text-[15px]">
               {{ siteImages()['home-sustainability-main'].subtitle }}
             </p>
-
-            <ul class="mt-5 space-y-2.5 text-sm font-medium text-[#1A241B]">
-              @for (bullet of whyChooseCheckmarks(); track bullet) {
-                <li class="flex items-center gap-2.5">
-                  <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !text-[#1E5E2F] shrink-0" aria-hidden="true">
-                    check_circle
-                  </mat-icon>
-                  <span>{{ bullet }}</span>
-                </li>
-              }
-            </ul>
 
             <div class="mt-7">
               <a
@@ -574,12 +570,14 @@ interface PartnerFeedbackItem {
                 routerLink="/process"
                 class="group relative aspect-[16/11] min-h-[205px] w-full overflow-hidden rounded-2xl bg-[#E5ECE0] shadow-sm sm:min-h-[265px] sm:rounded-3xl"
               >
-                <img
-                  [src]="card.image"
-                  [alt]="card.imageAlt"
-                  referrerpolicy="no-referrer"
-                  class="h-full w-full object-cover object-center"
-                />
+                @if (siteImagesReady()) {
+                  <img
+                    [src]="card.image"
+                    [alt]="card.imageAlt"
+                    referrerpolicy="no-referrer"
+                    class="h-full w-full object-cover object-center"
+                  />
+                }
                 <div
                   class="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-black/78 via-black/30 to-transparent sm:h-[38%]"
                   aria-hidden="true"
@@ -598,6 +596,9 @@ interface PartnerFeedbackItem {
         </div>
       </div>
     </section>
+
+    <!-- Full-Width Horizontal Location Map Underneath Process Section -->
+    <app-location-map-section />
 
     <!-- 6. Sage-Cream Client Trust & Supply Feedback Container (Matching Mockup Section 6) -->
     <section aria-labelledby="feedback-heading" class="w-full bg-[#FAF9F5] pt-8 pb-12 sm:pt-10 sm:pb-16 lg:pb-24">
@@ -637,12 +638,16 @@ interface PartnerFeedbackItem {
                 </blockquote>
 
                 <div class="mt-5 flex items-center gap-3.5">
-                  <img
-                    [src]="feedbackAvatarImage()"
-                    [alt]="activeFeedback().name"
-                    referrerpolicy="no-referrer"
-                    class="h-11 w-11 rounded-full border-2 border-white object-cover shadow-xs"
-                  />
+                  <span class="inline-block h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-white bg-[#E1EAD8] shadow-xs">
+                    @if (siteImagesReady()) {
+                      <img
+                        [src]="feedbackAvatarImage()"
+                        [alt]="activeFeedback().name"
+                        referrerpolicy="no-referrer"
+                        class="h-full w-full object-cover"
+                      />
+                    }
+                  </span>
                   <div>
                     <p class="text-sm font-bold text-[#1A241B]">
                       {{ activeFeedback().name }}
@@ -741,6 +746,8 @@ interface PartnerFeedbackItem {
     <app-contact-cta-banner
       [backgroundImage]="siteImages()['home-cta-banner'].imageUrl"
       [backgroundAlt]="siteImages()['home-cta-banner'].imageAlt"
+      [accentImageUrl]="siteImages()['home-cta-accent'].imageUrl"
+      [accentImageAlt]="siteImages()['home-cta-accent'].imageAlt"
       [title]="siteImages()['home-cta-banner'].title"
       [kicker]="siteImages()['home-cta-banner'].kicker"
       [subtitle]="siteImages()['home-cta-banner'].subtitle"
@@ -755,6 +762,8 @@ export class HomePage {
   private readonly firebase = inject(FirebaseClient);
 
   protected readonly whyChooseUs = WHY_CHOOSE_US;
+  protected readonly siteImagesReady = this.firebase.siteImagesReady;
+  protected readonly publicSyncReady = this.firebase.publicSyncReady;
   protected readonly siteImages = this.firebase.liveSiteImages;
   protected readonly liveMaterials = this.firebase.liveCatalogMaterials;
 
@@ -811,24 +820,6 @@ export class HomePage {
       'Natural & Eco-Friendly',
     ]),
   );
-
-  protected readonly whyChooseCheckmarks = computed(() => {
-    const allParts = splitPipeList(this.siteImages()['home-sustainability-main'].badgeText, [
-      '100%',
-      'Natural & Eco-Friendly',
-      'Direct Sri Lankan Coconut Husk Collection',
-      'Careful Sorting, Cleaning & Natural Preparation',
-      'Clear Quotations & Direct Buyer Support',
-    ]);
-    const bullets = allParts.slice(2);
-    return bullets.length > 0
-      ? bullets
-      : [
-          'Direct Sri Lankan Coconut Husk Collection',
-          'Careful Sorting, Cleaning & Natural Preparation',
-          'Clear Quotations & Direct Buyer Support',
-        ];
-  });
 
   protected readonly processSectionIntroParts = computed(() =>
     splitPipeParts(this.siteImages()['home-process-01'].badgeText, [

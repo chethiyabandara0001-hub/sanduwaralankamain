@@ -316,6 +316,15 @@ test('site section image & text slot helpers resolve all 22 page & section slots
     resolvedWithClearedBg['home-products-intro'].title,
     'Discover Our Natural Materials Range',
   );
+
+  // High-resolution uploaded data URLs up to 900k chars remain valid
+  const highResWebp = `data:image/webp;base64,${'A'.repeat(800000)}`;
+  const highResSanitized = sanitizeSiteSectionImageInput({
+    slotId: 'home-hero',
+    imageUrl: highResWebp,
+    imageAlt: 'High-resolution hero upload',
+  });
+  assert.equal(highResSanitized.imageUrl, highResWebp);
 });
 
 

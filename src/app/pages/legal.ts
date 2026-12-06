@@ -45,7 +45,32 @@ import {BUSINESS_INFO} from '../data/catalog';
           </div>
 
           <div>
-            <h2 class="text-xl font-bold text-[#102C3F]">3. Direct Communication & Requests</h2>
+            <h2 class="text-xl font-bold text-[#102C3F]">3. Interactive Maps</h2>
+            <p class="mt-3">
+              This website integrates Google Maps Platform features to display our facility location.
+              Use of interactive map features is subject to the
+              <a
+                href="https://policies.google.com/privacy?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold text-[#16864A] underline underline-offset-4"
+              >
+                Google Privacy Policy
+              </a>
+              and the
+              <a
+                href="https://maps.google.com/help/terms_maps/?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold text-[#16864A] underline underline-offset-4"
+              >
+                Google Maps/Google Earth Additional Terms of Service
+              </a>.
+            </p>
+          </div>
+
+          <div>
+            <h2 class="text-xl font-bold text-[#102C3F]">4. Direct Communication & Requests</h2>
             <p class="mt-3">
               If you have questions about how your inquiry details are handled or would like us to
               update or remove your contact details from our correspondence records, please contact
@@ -82,7 +107,32 @@ import {BUSINESS_INFO} from '../data/catalog';
           </div>
 
           <div>
-            <h2 class="text-xl font-bold text-[#102C3F]">3. Contact</h2>
+            <h2 class="text-xl font-bold text-[#102C3F]">3. Google Maps Integration</h2>
+            <p class="mt-3">
+              Location maps on this site are powered by Google Maps Platform. By using the map
+              features, you agree to be bound by the
+              <a
+                href="https://maps.google.com/help/terms_maps/?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold text-[#16864A] underline underline-offset-4"
+              >
+                Google Maps/Google Earth Additional Terms of Service
+              </a>
+              and
+              <a
+                href="https://policies.google.com/privacy?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-semibold text-[#16864A] underline underline-offset-4"
+              >
+                Google Privacy Policy
+              </a>.
+            </p>
+          </div>
+
+          <div>
+            <h2 class="text-xl font-bold text-[#102C3F]">4. Contact</h2>
             <p class="mt-3">
               For questions regarding these terms or commercial supply arrangements, please contact
               {{ business.brandName }} at
@@ -93,7 +143,8 @@ import {BUSINESS_INFO} from '../data/catalog';
                 {{ business.email }}
               </a>,
               contact <span class="tabular-nums">{{ business.phoneDisplay }}</span>, or WhatsApp
-              <span class="tabular-nums">{{ business.whatsappDisplay }}</span>.
+              <span class="tabular-nums">{{ business.whatsappDisplay }}</span>, or visit us at
+              {{ business.address }}.
             </p>
           </div>
         }

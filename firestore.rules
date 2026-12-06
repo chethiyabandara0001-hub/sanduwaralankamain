@@ -183,7 +183,7 @@ service cloud.firestore {
     function isValidImagePayload(img) {
       return img is string
         && img.size() >= 5
-        && img.size() <= 400000
+        && img.size() <= 900000
         && (
           img.matches('^/assets/[a-zA-Z0-9_\\-/\\.]+$') ||
           img.matches('^https://[^\\s]+$') ||

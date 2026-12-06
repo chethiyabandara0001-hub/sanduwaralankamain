@@ -99,14 +99,16 @@ import {splitPipeList, splitPipeParts} from '../utils/admin';
               </div>
 
               <div data-gsap="photo" class="lg:col-span-6" [class.lg:order-1]="i % 2 === 1">
-                <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
-                  <img
-                    [src]="stage.image"
-                    [alt]="stage.imageAlt"
-                    referrerpolicy="no-referrer"
-                    [attr.loading]="i === 0 ? 'eager' : 'lazy'"
-                    class="aspect-[16/10] w-full object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
-                  />
+                <div class="aspect-[16/10] w-full overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
+                  @if (siteImagesReady()) {
+                    <img
+                      [src]="stage.image"
+                      [alt]="stage.imageAlt"
+                      referrerpolicy="no-referrer"
+                      [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+                      class="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
+                    />
+                  }
                 </div>
               </div>
             </div>
@@ -212,6 +214,7 @@ export class ProcessPage {
   private readonly gsapMotion = inject(GsapMotion);
   private readonly firebase = inject(FirebaseClient);
 
+  protected readonly siteImagesReady = this.firebase.siteImagesReady;
   protected readonly siteImages = this.firebase.liveSiteImages;
 
   protected readonly heroHeadlineParts = computed(() =>

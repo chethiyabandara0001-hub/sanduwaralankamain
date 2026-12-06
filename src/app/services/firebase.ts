@@ -1,5 +1,5 @@
 import {isPlatformBrowser} from '@angular/common';
-import {computed, inject, Injectable, PLATFORM_ID, signal} from '@angular/core';
+import {computed, inject, Injectable, makeStateKey, PLATFORM_ID, signal, TransferState} from '@angular/core';
 import {FirebaseApp, getApps, initializeApp} from 'firebase/app';
 import {
   Auth,
@@ -20,9 +20,12 @@ import {
   getDocFromServer,
   getDocs,
   getFirestore,
+  initializeFirestore,
   limit,
   onSnapshot,
   orderBy,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   query,
   serverTimestamp,
   setDoc,
@@ -65,8 +68,14 @@ import {
   sanitizeInquiryInput,
   SubmittedQuotation,
 } from '../utils/inquiry';
+import {
+  getCachedServerStorefrontSnapshot,
+  StorefrontSnapshot,
+} from '../utils/firestore-rest';
 
 export type {PersistedInquiryRecord} from '../utils/admin';
+
+const STOREFRONT_STATE_KEY = makeStateKey<StorefrontSnapshot>('sanduwara-storefront-snapshot');
 
 export enum OperationType {
   CREATE = 'create',
@@ -101,10 +110,12 @@ const BOOTSTRAP_ADMIN_EMAIL = 'chethiyabandara0001@gmail.com';
 })
 export class FirebaseClient {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly transferState = inject(TransferState);
 
   private app: FirebaseApp | null = null;
   private db: Firestore | null = null;
   private auth: Auth | null = null;
+  private hydratedFromServerSnapshot = false;
 
   readonly user = signal<User | null>(null);
   readonly authReady = signal<boolean>(false);
@@ -119,7 +130,9 @@ export class FirebaseClient {
   );
   readonly publishedUpdates = signal<SupplyUpdateRecord[]>([]);
   readonly siteImages = signal<Partial<Record<SiteImageSlotId, SiteSectionImageRecord>>>({});
-  readonly publicSyncReady = signal<boolean>(false);
+  readonly siteImagesReady = signal<boolean>(false);
+  readonly materialsReady = signal<boolean>(false);
+  readonly publicSyncReady = computed(() => this.siteImagesReady() && this.materialsReady());
 
   /**
    * Live catalog materials resolved directly from Firestore published documents
@@ -147,16 +160,73 @@ export class FirebaseClient {
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
+      const serverSnapshot = this.transferState.get(STOREFRONT_STATE_KEY, null);
+      if (serverSnapshot) {
+        this.applyStorefrontSnapshot(serverSnapshot);
+        this.hydratedFromServerSnapshot = true;
+      }
       this.initBrowserFirebase();
     } else {
       this.authReady.set(true);
     }
   }
 
+  async hydrateFromServer(): Promise<void> {
+    if (isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    try {
+      const snapshot = await getCachedServerStorefrontSnapshot();
+      if (snapshot) {
+        this.applyStorefrontSnapshot(snapshot);
+        this.transferState.set(STOREFRONT_STATE_KEY, snapshot);
+      }
+    } finally {
+      this.siteImagesReady.set(true);
+      this.materialsReady.set(true);
+    }
+  }
+
+  private applyStorefrontSnapshot(snapshot: StorefrontSnapshot): void {
+    this.siteImages.set(snapshot.siteImages ?? {});
+    this.publishedMaterials.set(snapshot.publishedMaterials ?? {});
+    this.publishedUpdates.set(snapshot.publishedUpdates ?? []);
+    this.siteImagesReady.set(true);
+    this.materialsReady.set(true);
+  }
+
+  private notifyServerCacheRefresh(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    void fetch('/api/storefront-cache/refresh', {
+      method: 'POST',
+      keepalive: true,
+    }).catch(() => undefined);
+  }
+
   private initBrowserFirebase(): void {
+    if (!this.hydratedFromServerSnapshot) {
+      void this.loadFastServerSnapshotFallback();
+    }
+
     this.app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
-    this.db = getFirestore(this.app, firebaseConfig.firestoreDatabaseId);
+    try {
+      this.db = initializeFirestore(
+        this.app,
+        {
+          localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager(),
+          }),
+        },
+        firebaseConfig.firestoreDatabaseId,
+      );
+    } catch {
+      this.db = getFirestore(this.app, firebaseConfig.firestoreDatabaseId);
+    }
     this.auth = getAuth(this.app);
+
+    this.startPublicStorefrontListeners();
 
     onAuthStateChanged(this.auth, (firebaseUser) => {
       this.user.set(firebaseUser);
@@ -168,8 +238,26 @@ export class FirebaseClient {
       }
     });
 
-    this.startPublicStorefrontListeners();
     void this.testConnection();
+  }
+
+  private async loadFastServerSnapshotFallback(): Promise<void> {
+    try {
+      const response = await fetch('/api/storefront-snapshot', {cache: 'no-store'});
+      if (!response.ok) {
+        return;
+      }
+      const snapshot = (await response.json()) as StorefrontSnapshot;
+      if (!snapshot || typeof snapshot !== 'object') {
+        return;
+      }
+      if (!this.hydratedFromServerSnapshot) {
+        this.hydratedFromServerSnapshot = true;
+        this.applyStorefrontSnapshot(snapshot);
+      }
+    } catch {
+      // Live Firestore listeners handle syncing if server endpoint is unavailable
+    }
   }
 
   private startPublicStorefrontListeners(): void {
@@ -177,6 +265,74 @@ export class FirebaseClient {
       return;
     }
 
+    let siteImagesServerSeen = false;
+    let materialsServerSeen = false;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const clearFallbackIfReady = () => {
+      if (this.siteImagesReady() && this.materialsReady() && fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+    };
+
+    if (!this.siteImagesReady() || !this.materialsReady()) {
+      fallbackTimer = setTimeout(() => {
+        this.siteImagesReady.set(true);
+        this.materialsReady.set(true);
+        fallbackTimer = null;
+      }, 1800);
+    }
+
+    const applySiteImagesDocs = (docs: {id: string; data: () => DocumentData}[]) => {
+      const next: Partial<Record<SiteImageSlotId, SiteSectionImageRecord>> = {};
+      for (const docSnap of docs) {
+        const parsed = this.parseSiteImageDoc(docSnap.id, docSnap.data());
+        if (parsed) {
+          next[parsed.slotId] = parsed;
+        }
+      }
+      this.siteImages.set(next);
+      this.siteImagesReady.set(true);
+      clearFallbackIfReady();
+    };
+
+    const applyMaterialsDocs = (docs: {id: string; data: () => DocumentData}[]) => {
+      const next: Partial<Record<MaterialSlug, MaterialAvailabilityRecord>> = {};
+      for (const docSnap of docs) {
+        const parsed = this.parseMaterialDoc(docSnap.id, docSnap.data());
+        if (parsed && parsed.published) {
+          next[parsed.materialSlug] = parsed;
+        }
+      }
+      this.publishedMaterials.set(next);
+      this.materialsReady.set(true);
+      clearFallbackIfReady();
+    };
+
+    // 1. Live Firestore listener for siteImages (ignores stale cache if SSR/server snapshot already hydrated)
+    const siteImagesQuery = query(collection(this.db, 'siteImages'), limit(40));
+    onSnapshot(
+      siteImagesQuery,
+      (snapshot) => {
+        if (!snapshot.metadata.fromCache) {
+          siteImagesServerSeen = true;
+          this.hydratedFromServerSnapshot = true;
+          applySiteImagesDocs(snapshot.docs);
+          return;
+        }
+        if (!this.hydratedFromServerSnapshot && !siteImagesServerSeen && !snapshot.empty) {
+          applySiteImagesDocs(snapshot.docs);
+        }
+      },
+      (error) => {
+        this.logFirestoreError(error, OperationType.LIST, 'siteImages');
+        this.siteImagesReady.set(true);
+        clearFallbackIfReady();
+      },
+    );
+
+    // 2. Live Firestore listener for published catalog materials
     const publishedMaterialsQuery = query(
       collection(this.db, 'materialAvailability'),
       where('published', '==', true),
@@ -185,22 +341,24 @@ export class FirebaseClient {
     onSnapshot(
       publishedMaterialsQuery,
       (snapshot) => {
-        const next: Partial<Record<MaterialSlug, MaterialAvailabilityRecord>> = {};
-        for (const docSnap of snapshot.docs) {
-          const parsed = this.parseMaterialDoc(docSnap.id, docSnap.data());
-          if (parsed && parsed.published) {
-            next[parsed.materialSlug] = parsed;
-          }
+        if (!snapshot.metadata.fromCache) {
+          materialsServerSeen = true;
+          this.hydratedFromServerSnapshot = true;
+          applyMaterialsDocs(snapshot.docs);
+          return;
         }
-        this.publishedMaterials.set(next);
-        this.publicSyncReady.set(true);
+        if (!this.hydratedFromServerSnapshot && !materialsServerSeen && !snapshot.empty) {
+          applyMaterialsDocs(snapshot.docs);
+        }
       },
       (error) => {
         this.logFirestoreError(error, OperationType.LIST, 'materialAvailability');
-        this.publicSyncReady.set(true);
+        this.materialsReady.set(true);
+        clearFallbackIfReady();
       },
     );
 
+    // 3. Real-time supply updates stream
     const publishedUpdatesQuery = query(
       collection(this.db, 'supplyUpdates'),
       where('published', '==', true),
@@ -209,6 +367,9 @@ export class FirebaseClient {
     onSnapshot(
       publishedUpdatesQuery,
       (snapshot) => {
+        if (snapshot.metadata.fromCache && this.hydratedFromServerSnapshot) {
+          return;
+        }
         const records = snapshot.docs
           .map((docSnap) => this.parseSupplyUpdateDoc(docSnap.id, docSnap.data()))
           .filter((item) => item.published)
@@ -217,24 +378,6 @@ export class FirebaseClient {
       },
       (error) => {
         this.logFirestoreError(error, OperationType.LIST, 'supplyUpdates');
-      },
-    );
-
-    const siteImagesQuery = query(collection(this.db, 'siteImages'), limit(40));
-    onSnapshot(
-      siteImagesQuery,
-      (snapshot) => {
-        const next: Partial<Record<SiteImageSlotId, SiteSectionImageRecord>> = {};
-        for (const docSnap of snapshot.docs) {
-          const parsed = this.parseSiteImageDoc(docSnap.id, docSnap.data());
-          if (parsed) {
-            next[parsed.slotId] = parsed;
-          }
-        }
-        this.siteImages.set(next);
-      },
-      (error) => {
-        this.logFirestoreError(error, OperationType.LIST, 'siteImages');
       },
     );
   }
@@ -609,6 +752,7 @@ export class FirebaseClient {
         published: clean.published,
         updatedAt: serverTimestamp(),
       });
+      this.notifyServerCacheRefresh();
     } catch (error) {
       this.handleFirestoreError(error, OperationType.WRITE, docPath);
     }
@@ -673,6 +817,7 @@ export class FirebaseClient {
     const docPath = `materialAvailability/${materialSlug}`;
     try {
       await deleteDoc(doc(this.db, 'materialAvailability', materialSlug));
+      this.notifyServerCacheRefresh();
     } catch (error) {
       this.handleFirestoreError(error, OperationType.DELETE, docPath);
     }
@@ -751,6 +896,7 @@ export class FirebaseClient {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      this.notifyServerCacheRefresh();
     } catch (error) {
       this.handleFirestoreError(error, OperationType.CREATE, docPath);
     }
@@ -781,6 +927,7 @@ export class FirebaseClient {
         published: clean.published,
         updatedAt: serverTimestamp(),
       });
+      this.notifyServerCacheRefresh();
     } catch (error) {
       this.handleFirestoreError(error, OperationType.UPDATE, docPath);
     }
@@ -794,6 +941,7 @@ export class FirebaseClient {
     const docPath = `supplyUpdates/${id}`;
     try {
       await deleteDoc(doc(this.db, 'supplyUpdates', id));
+      this.notifyServerCacheRefresh();
     } catch (error) {
       this.handleFirestoreError(error, OperationType.DELETE, docPath);
     }
@@ -822,6 +970,7 @@ export class FirebaseClient {
         badgeText: clean.badgeText,
         updatedAt: serverTimestamp(),
       });
+      this.notifyServerCacheRefresh();
     } catch (error) {
       this.handleFirestoreError(error, OperationType.WRITE, docPath);
     }
@@ -840,6 +989,7 @@ export class FirebaseClient {
     const docPath = `siteImages/${slotId}`;
     try {
       await deleteDoc(doc(this.db, 'siteImages', slotId));
+      this.notifyServerCacheRefresh();
     } catch (error) {
       this.handleFirestoreError(error, OperationType.DELETE, docPath);
     }

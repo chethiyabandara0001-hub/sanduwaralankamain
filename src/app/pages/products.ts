@@ -108,14 +108,16 @@ type ProductFilter = 'all' | MaterialSlug;
                 class="relative pb-4 lg:col-span-6"
                 [class.lg:order-2]="i % 2 === 1"
               >
-                <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
-                  <img
-                    [src]="material.image"
-                    [alt]="material.imageAlt"
-                    referrerpolicy="no-referrer"
-                    [attr.loading]="i === 0 ? 'eager' : 'lazy'"
-                    class="aspect-[4/3] w-full object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
-                  />
+                <div class="aspect-[4/3] w-full overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
+                  @if (publicSyncReady()) {
+                    <img
+                      [src]="material.image"
+                      [alt]="material.imageAlt"
+                      referrerpolicy="no-referrer"
+                      [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+                      class="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
+                    />
+                  }
                 </div>
 
                 <!-- Floating Badge Card Overlapping Corner (Matching Mockup Card Motif) -->
@@ -348,6 +350,7 @@ export class ProductsPage {
   private readonly gsapMotion = inject(GsapMotion);
   private readonly firebase = inject(FirebaseClient);
 
+  protected readonly publicSyncReady = this.firebase.publicSyncReady;
   protected readonly siteImages = this.firebase.liveSiteImages;
   protected readonly activeFilter = signal<ProductFilter>('all');
 

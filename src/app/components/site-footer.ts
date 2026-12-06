@@ -202,6 +202,26 @@ import {buildWhatsAppUrl} from '../utils/inquiry';
                   </a>
                 </div>
               </li>
+
+              <li class="flex items-start gap-2.5">
+                <mat-icon
+                  class="mt-0.5 !h-[17px] !w-[17px] !text-[17px] !text-[#1E5E2F] shrink-0"
+                  aria-hidden="true"
+                >
+                  location_on
+                </mat-icon>
+                <div>
+                  <span class="block text-xs text-[#5C6B5E]">Address</span>
+                  <a
+                    [href]="business.googleMapsUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="block font-semibold leading-snug text-[#1A241B] transition-colors hover:text-[#1E5E2F]"
+                  >
+                    {{ business.address }}
+                  </a>
+                </div>
+              </li>
             </ul>
           </div>
         </div>

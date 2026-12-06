@@ -17,13 +17,15 @@ import {splitPipeParts} from '../utils/admin';
       <div class="grid grid-cols-1 lg:grid-cols-12">
         <!-- Left 8-Column Dark Forest & Plantation Backdrop with Serif CTA -->
         <div class="relative flex items-center overflow-hidden px-5 py-12 sm:px-8 sm:py-16 lg:col-span-8 lg:px-12 lg:py-20 xl:px-16">
-          <img
-            data-gsap="parallax-img"
-            [src]="backgroundImage()"
-            [alt]="backgroundAlt()"
-            referrerpolicy="no-referrer"
-            class="absolute inset-0 h-full w-full object-cover object-center"
-          />
+          @if (siteImagesReady()) {
+            <img
+              data-gsap="parallax-img"
+              [src]="backgroundImage()"
+              [alt]="backgroundAlt()"
+              referrerpolicy="no-referrer"
+              class="absolute inset-0 h-full w-full object-cover object-center"
+            />
+          }
           <div
             class="absolute inset-0 bg-gradient-to-r from-[#0F2618]/78 via-[#143320]/58 to-[#193D27]/34"
             aria-hidden="true"
@@ -60,14 +62,16 @@ import {splitPipeParts} from '../utils/admin';
 
         <!-- Right 4-Column Botanical / Coconut Resource Detail Frame (Visible & Responsive on Mobile + Desktop) -->
         <div
-          class="relative h-44 overflow-hidden border-t border-white/25 sm:h-56 lg:col-span-4 lg:h-auto lg:min-h-[260px] lg:border-t-0 lg:border-l lg:border-white/30"
+          class="relative h-44 overflow-hidden bg-[#122618] border-t border-white/25 sm:h-56 lg:col-span-4 lg:h-auto lg:min-h-[260px] lg:border-t-0 lg:border-l lg:border-white/30"
         >
-          <img
-            [src]="accentImage()"
-            [alt]="accentAlt()"
-            referrerpolicy="no-referrer"
-            class="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-105"
-          />
+          @if (siteImagesReady()) {
+            <img
+              [src]="accentImage()"
+              [alt]="accentAlt()"
+              referrerpolicy="no-referrer"
+              class="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-105"
+            />
+          }
         </div>
       </div>
     </section>
@@ -80,10 +84,14 @@ export class ContactCtaBanner {
   readonly backgroundAlt = input<string>(
     'Sri Lankan coconut husks and natural agricultural landscape',
   );
+  readonly accentImageUrl = input<string>('');
+  readonly accentImageAlt = input<string>('');
   readonly title = input<string>('');
   readonly kicker = input<string>('');
   readonly subtitle = input<string>('');
   readonly ctaLabel = input<string>('');
+
+  protected readonly siteImagesReady = this.firebase.siteImagesReady;
 
   protected readonly defaultBannerSlot = computed(
     () => this.firebase.liveSiteImages()['home-cta-banner'],
@@ -114,10 +122,10 @@ export class ContactCtaBanner {
   );
 
   protected readonly accentImage = computed(
-    () => this.accentSlot()?.imageUrl || this.backgroundImage(),
+    () => this.accentImageUrl().trim() || this.accentSlot()?.imageUrl || this.backgroundImage(),
   );
 
   protected readonly accentAlt = computed(
-    () => this.accentSlot()?.imageAlt || this.backgroundAlt(),
+    () => this.accentImageAlt().trim() || this.accentSlot()?.imageAlt || this.backgroundAlt(),
   );
 }

@@ -7,19 +7,21 @@ import {FirebaseClient} from '../services/firebase';
   template: `
     <span class="inline-flex items-center gap-2.5 sm:gap-3.5 whitespace-nowrap shrink-0">
       <span
-        class="inline-flex items-center justify-center overflow-hidden rounded-full shadow-xs shrink-0"
+        class="inline-flex items-center justify-center overflow-hidden rounded-full bg-[#1E5E2F]/15 shadow-xs shrink-0"
         [class]="
           size() === 'lg'
             ? 'h-14 w-14 sm:h-16 sm:w-16 lg:h-[68px] lg:w-[68px]'
             : 'h-11 w-11 sm:h-14 sm:w-14 lg:h-[60px] lg:w-[60px]'
         "
       >
-        <img
-          [src]="logoSlot().imageUrl"
-          [alt]="logoSlot().imageAlt"
-          referrerpolicy="no-referrer"
-          class="h-full w-full rounded-full object-cover"
-        />
+        @if (siteImagesReady()) {
+          <img
+            [src]="logoSlot().imageUrl"
+            [alt]="logoSlot().imageAlt"
+            referrerpolicy="no-referrer"
+            class="h-full w-full rounded-full object-cover"
+          />
+        }
       </span>
       <span class="flex flex-col leading-none">
         <span
@@ -49,6 +51,7 @@ export class BrandMark {
   readonly size = input<'md' | 'lg'>('md');
   readonly lightOnMobile = input<boolean>(false);
 
+  protected readonly siteImagesReady = this.firebase.siteImagesReady;
   protected readonly logoSlot = computed(() => this.firebase.liveSiteImages()['brand-logo']);
 
   protected readonly brandParts = computed(() => {

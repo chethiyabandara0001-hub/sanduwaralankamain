@@ -7,11 +7,51 @@ import {
 import express from 'express';
 import {existsSync} from 'node:fs';
 import {join} from 'node:path';
+import {
+  getCachedServerStorefrontSnapshot,
+  refreshServerStorefrontSnapshotCache,
+  warmServerStorefrontSnapshotCache,
+} from './app/utils/firestore-rest';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
+
+warmServerStorefrontSnapshotCache();
+
+/**
+ * Serve pre-warmed Firestore storefront images and materials instantly from server memory.
+ */
+app.get('/api/storefront-snapshot', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const snapshot = await getCachedServerStorefrontSnapshot();
+    if (!snapshot) {
+      res.status(503).json({error: 'Storefront snapshot temporarily unavailable'});
+      return;
+    }
+    res.json(snapshot);
+  } catch {
+    res.status(503).json({error: 'Storefront snapshot temporarily unavailable'});
+  }
+});
+
+app.post('/api/storefront-cache/refresh', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const fresh = await refreshServerStorefrontSnapshotCache();
+    res.json({refreshed: Boolean(fresh), fetchedAtMs: fresh?.fetchedAtMs ?? Date.now()});
+  } catch {
+    res.status(500).json({refreshed: false});
+  }
+});
+
+app.get('/api/maps-config', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const apiKey = (process.env['VITE_GOOGLE_MAPS_API_KEY'] || '').trim();
+  res.json({apiKey});
+});
 
 /**
  * Serve static files from /browser

@@ -2591,7 +2591,15 @@ export class AdminPage {
     if (filter === 'all') {
       return all;
     }
-    return all.filter((item) => item.page === filter);
+    return all.filter(
+      (item) =>
+        item.page === filter ||
+        (item.slotId === 'home-cta-accent' &&
+          (filter === 'global' ||
+            filter === 'products' ||
+            filter === 'about' ||
+            filter === 'process')),
+    );
   });
 
   protected readonly filteredInquiries = computed(() =>

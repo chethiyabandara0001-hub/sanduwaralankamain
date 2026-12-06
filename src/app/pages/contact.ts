@@ -126,6 +126,27 @@ import {GsapMotion} from '../services/gsap-motion';
                 </div>
               </div>
 
+              <div class="flex items-start gap-3.5">
+                <span
+                  class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E1EAD8] text-[#1E5E2F]"
+                >
+                  <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">
+                    location_on
+                  </mat-icon>
+                </span>
+                <div>
+                  <p class="text-xs font-bold text-[#4A554B]">Address</p>
+                  <a
+                    [href]="business.googleMapsUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-0.5 inline-block text-sm font-bold leading-snug text-[#1A241B] transition-colors hover:text-[#1E5E2F]"
+                  >
+                    {{ business.address }}
+                  </a>
+                </div>
+              </div>
+
               <div class="pt-1">
                 <a
                   [href]="directWhatsAppHref"
@@ -140,13 +161,15 @@ import {GsapMotion} from '../services/gsap-motion';
             </div>
 
             <div data-gsap="hero-media" class="relative mt-7 hidden pb-4 lg:block">
-              <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-xs">
-                <img
-                  [src]="siteImages()['contact-sidebar-photo'].imageUrl"
-                  [alt]="siteImages()['contact-sidebar-photo'].imageAlt"
-                  referrerpolicy="no-referrer"
-                  class="aspect-[16/10] w-full object-cover object-center"
-                />
+              <div class="aspect-[16/10] w-full overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-xs">
+                @if (siteImagesReady()) {
+                  <img
+                    [src]="siteImages()['contact-sidebar-photo'].imageUrl"
+                    [alt]="siteImages()['contact-sidebar-photo'].imageAlt"
+                    referrerpolicy="no-referrer"
+                    class="h-full w-full object-cover object-center"
+                  />
+                }
               </div>
 
               <div
@@ -528,6 +551,7 @@ export class ContactPage implements OnInit {
 
   protected readonly business = BUSINESS_INFO;
   protected readonly materials = this.firebase.liveCatalogMaterials;
+  protected readonly siteImagesReady = this.firebase.siteImagesReady;
   protected readonly siteImages = this.firebase.liveSiteImages;
   protected readonly limits = BLUEPRINT_LIMITS;
 

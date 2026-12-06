@@ -40,6 +40,14 @@ export const BUSINESS_INFO = {
   phoneE164: '94789495130',
   whatsappDisplay: '077 355 5007',
   whatsappE164: '94773555007',
+  address: 'Senanayaka Janapadaya, Kallanchiya, Rasnayakapura, Nikawaratiya',
+  coordinates: {
+    lat: 7.7506757,
+    lng: 80.0084763,
+  },
+  coordinatesDms: `7°45'02.4"N 80°00'30.5"E`,
+  googleMapsUrl:
+    "https://www.google.com/maps/place/7%C2%B045'02.4%22N+80%C2%B000'30.5%22E/@7.7506757,80.0059014,17z/data=!3m1!4b1!4m4!3m3!8m2!3d7.7506757!4d80.0084763!5m1!1e4?hl=en&entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D",
   region: 'Sri Lanka',
   copyrightYear: 2026,
 } as const;
@@ -290,11 +298,11 @@ export const SITE_IMAGE_SLOTS: readonly SiteImageSlotDefinition[] = [
   },
   {
     slotId: 'home-cta-accent',
-    page: 'global',
-    pageLabel: 'Global Brand & Navigation',
-    sectionLabel: 'Bottom CTA Banner · Right Botanical Accent Photograph',
+    page: 'home',
+    pageLabel: 'Home Page',
+    sectionLabel: 'Section 7 · Bottom CTA Banner Right Accent Photograph',
     description:
-      'Right-side close-up botanical/material photograph displayed inside the split dark nature CTA banner across pages.',
+      'Right-side close-up botanical/material photograph displayed inside the Section 7 dark nature CTA banner on the Home page (also shared across Products, About, and Process bottom banners).',
     defaultUrl: SITE_IMAGES.heroHusks,
     defaultAlt: 'Natural Sri Lankan coconut husks and tropical palm foliage',
     defaultKicker: '100% Natural',

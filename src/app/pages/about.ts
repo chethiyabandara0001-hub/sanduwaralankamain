@@ -72,14 +72,16 @@ import {splitPipeParts} from '../utils/admin';
           </div>
 
           <div data-gsap="hero-media" class="relative pb-5 lg:col-span-6">
-            <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
-              <img
-                [src]="siteImages()['about-hero'].imageUrl"
-                [alt]="siteImages()['about-hero'].imageAlt"
-                referrerpolicy="no-referrer"
-                fetchpriority="high"
-                class="aspect-[16/11] w-full object-cover object-center"
-              />
+            <div class="aspect-[16/11] w-full overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
+              @if (siteImagesReady()) {
+                <img
+                  [src]="siteImages()['about-hero'].imageUrl"
+                  [alt]="siteImages()['about-hero'].imageAlt"
+                  referrerpolicy="no-referrer"
+                  fetchpriority="high"
+                  class="h-full w-full object-cover object-center"
+                />
+              }
             </div>
 
             <div
@@ -161,13 +163,15 @@ import {splitPipeParts} from '../utils/admin';
       <div class="mx-auto w-full max-w-[1560px] px-5 sm:px-8 lg:px-12 xl:px-16">
         <div class="grid grid-cols-1 items-center gap-9 sm:gap-12 lg:grid-cols-12 lg:gap-14">
           <div data-gsap="photo" class="relative pb-5 lg:col-span-5">
-            <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
-              <img
-                [src]="siteImages()['about-resource-feature'].imageUrl"
-                [alt]="siteImages()['about-resource-feature'].imageAlt"
-                referrerpolicy="no-referrer"
-                class="aspect-[4/3] w-full object-cover object-center"
-              />
+            <div class="aspect-[4/3] w-full overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
+              @if (siteImagesReady()) {
+                <img
+                  [src]="siteImages()['about-resource-feature'].imageUrl"
+                  [alt]="siteImages()['about-resource-feature'].imageAlt"
+                  referrerpolicy="no-referrer"
+                  class="h-full w-full object-cover object-center"
+                />
+              }
             </div>
 
             <div
@@ -250,6 +254,7 @@ export class AboutPage {
   private readonly gsapMotion = inject(GsapMotion);
   private readonly firebase = inject(FirebaseClient);
 
+  protected readonly siteImagesReady = this.firebase.siteImagesReady;
   protected readonly siteImages = this.firebase.liveSiteImages;
   protected readonly pillars = WHY_CHOOSE_US;
 

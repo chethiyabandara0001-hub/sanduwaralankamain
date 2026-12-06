@@ -65,8 +65,8 @@ export class GsapMotion {
       }
       boundElements.add(card);
 
-      const innerImg = card.querySelector<HTMLElement>('img');
       const onEnter = () => {
+        const innerImg = card.querySelector<HTMLElement>('img');
         gsap.to(card, {
           y: -8,
           duration: 0.34,
@@ -83,6 +83,7 @@ export class GsapMotion {
         }
       };
       const onLeave = () => {
+        const innerImg = card.querySelector<HTMLElement>('img');
         gsap.to(card, {
           y: 0,
           duration: 0.4,
@@ -145,11 +146,11 @@ export class GsapMotion {
           if (heroMedia.length > 0) {
             heroTl.fromTo(
               heroMedia,
-              {scale: 1.07, opacity: 0},
+              {scale: 1.03, opacity: 0.94},
               {
                 scale: 1,
                 opacity: 1,
-                duration: 1.05,
+                duration: 0.65,
                 clearProps: 'transform,opacity',
               },
               0,
