@@ -1,6 +1,15 @@
-import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
-import {RouterLink, RouterLinkActive} from '@angular/router';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import {NavigationEnd, Router, RouterLink, RouterLinkActive} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
+import {filter} from 'rxjs';
 import {BUSINESS_INFO} from '../data/catalog';
 import {FirebaseClient} from '../services/firebase';
 import {buildWhatsAppUrl} from '../utils/inquiry';
@@ -17,14 +26,12 @@ interface NavLinkItem {
   imports: [RouterLink, RouterLinkActive, MatIconModule, BrandMark],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header
-      class="sticky top-0 z-50 w-full border-b border-[#1A241B]/6 bg-[#FAF9F5]/95 backdrop-blur-md"
-    >
+    <header [class]="headerClass()">
       <!-- GSAP ScrollTrigger Scrubbed Reading/Scroll Progress Bar -->
       <div
         data-gsap="scroll-progress"
         aria-hidden="true"
-        class="pointer-events-none absolute top-0 left-0 h-[2.5px] w-full origin-left scale-x-0 bg-[#1E5E2F]"
+        class="pointer-events-none absolute top-0 left-0 h-[2.5px] w-full origin-left scale-x-0 bg-white/85 md:bg-[#1E5E2F]"
       ></div>
       <div
         class="mx-auto flex h-[74px] w-full max-w-[1560px] items-center justify-between gap-4 px-4 sm:h-20 sm:gap-8 sm:px-8 lg:h-[88px] lg:px-12 xl:px-16"
@@ -37,7 +44,7 @@ interface NavLinkItem {
           class="inline-flex items-center whitespace-nowrap shrink-0"
           aria-label="Sanduwara Lanka Home"
         >
-          <app-brand-mark [showTagline]="true" />
+          <app-brand-mark [showTagline]="true" [lightOnMobile]="true" />
         </a>
 
         <!-- Zone 2: Clean Single-Line Navigation Links -->
@@ -78,7 +85,7 @@ interface NavLinkItem {
           [attr.aria-expanded]="mobileMenuOpen()"
           aria-controls="mobile-nav-panel"
           [attr.aria-label]="mobileMenuOpen() ? 'Close navigation menu' : 'Open navigation menu'"
-          class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#1A241B]/10 bg-white text-[#1A241B] shadow-xs transition-colors hover:bg-[#E5ECE0] md:hidden"
+          class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white backdrop-blur-xs transition-colors hover:bg-white/20 md:hidden"
         >
           <mat-icon aria-hidden="true">{{ mobileMenuOpen() ? 'close' : 'menu' }}</mat-icon>
         </button>
@@ -153,6 +160,8 @@ interface NavLinkItem {
 })
 export class SiteHeader {
   private readonly firebase = inject(FirebaseClient);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly business = BUSINESS_INFO;
   protected readonly whatsAppHref = buildWhatsAppUrl(
@@ -169,10 +178,47 @@ export class SiteHeader {
   ];
 
   protected readonly mobileMenuOpen = signal(false);
+  protected readonly isScrolled = signal(false);
+  protected readonly isHomeRoute = signal(this.checkIsHome(this.router.url));
+
+  protected readonly headerClass = computed(() => {
+    const position = this.isHomeRoute() ? 'fixed top-0 left-0 right-0 md:sticky' : 'sticky top-0';
+    const mobileSurface = this.mobileMenuOpen()
+      ? 'border-b border-white/15 bg-[#0B160E]/90 backdrop-blur-md'
+      : this.isHomeRoute() && !this.isScrolled()
+        ? 'border-b border-transparent bg-transparent'
+        : 'border-b border-white/15 bg-[#0B160E]/75 backdrop-blur-md';
+
+    return `z-50 w-full transition-colors duration-300 ${position} ${mobileSurface} md:border-[#1A241B]/6 md:bg-[#FAF9F5]/95 md:backdrop-blur-md`;
+  });
 
   protected readonly headerCtaLabel = computed(
     () => this.firebase.liveSiteImages()['brand-logo']?.ctaLabel || 'Get a Quote',
   );
+
+  constructor() {
+    const sub = this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe((event) => {
+        this.isHomeRoute.set(this.checkIsHome(event.urlAfterRedirects));
+        this.closeMenu();
+      });
+    this.destroyRef.onDestroy(() => sub.unsubscribe());
+
+    afterNextRender(() => {
+      const updateScroll = (): void => {
+        this.isScrolled.set(window.scrollY > 24);
+      };
+      updateScroll();
+      window.addEventListener('scroll', updateScroll, {passive: true});
+      this.destroyRef.onDestroy(() => window.removeEventListener('scroll', updateScroll));
+    });
+  }
+
+  private checkIsHome(url: string): boolean {
+    const cleanPath = (url || '/').split('?')[0].split('#')[0] || '/';
+    return cleanPath === '/';
+  }
 
   protected toggleMenu(): void {
     this.mobileMenuOpen.update((open) => !open);

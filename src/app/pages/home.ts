@@ -42,8 +42,8 @@ interface PartnerFeedbackItem {
       aria-labelledby="hero-headline"
       class="relative w-full overflow-hidden bg-[#FAF9F5]"
     >
-      <!-- Right-Side Full-Bleed Hero Image (Full-Screen Underneath Hero on Mobile, Split-Blend on Desktop) -->
-      <div class="relative w-full min-h-[calc(100svh-74px)] sm:min-h-[640px] lg:min-h-[645px]">
+      <!-- Right-Side Full-Bleed Hero Image (Full-Screen Underneath Transparent Header on Mobile, Split-Blend on Desktop) -->
+      <div class="relative w-full min-h-svh md:min-h-[640px] lg:min-h-[645px]">
         <div
           data-gsap="hero-media"
           class="absolute inset-y-0 right-0 left-0 w-full overflow-hidden lg:left-auto lg:w-[64%] xl:w-[62%]"
@@ -56,9 +56,9 @@ interface PartnerFeedbackItem {
             fetchpriority="high"
             class="h-full w-full object-cover object-center"
           />
-          <!-- Mobile Subtle Dark Botanical Gradient Scrim (Keeps Hero Image Rich & Highlighted) -->
+          <!-- Mobile Subtle Dark Botanical Gradient Scrim (Keeps Hero Image Rich & Header White Text Crisp) -->
           <div
-            class="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B160E]/60 via-[#0B160E]/34 to-[#0B160E]/15 lg:hidden"
+            class="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B160E]/72 via-[#0B160E]/36 to-[#0B160E]/15 lg:hidden"
             aria-hidden="true"
           ></div>
           <!-- Clean Left-Edge Fade & Subtle Bottom Rim Only (No Smoky Haze) -->
@@ -94,7 +94,7 @@ interface PartnerFeedbackItem {
 
         <!-- Hero Content Container -->
         <div
-          class="relative z-10 mx-auto flex min-h-[calc(100svh-74px)] w-full max-w-[1560px] flex-col justify-between px-5 pt-10 pb-14 sm:min-h-[640px] sm:px-8 sm:pt-12 sm:pb-16 lg:min-h-[645px] lg:px-12 lg:pt-16 lg:pb-24 xl:px-16"
+          class="relative z-10 mx-auto flex min-h-svh w-full max-w-[1560px] flex-col justify-between px-5 pt-[96px] pb-14 sm:px-8 sm:pt-[108px] sm:pb-16 md:min-h-[640px] md:pt-12 lg:min-h-[645px] lg:px-12 lg:pt-16 lg:pb-24 xl:px-16"
         >
           <div class="max-w-xl pt-1 text-left lg:max-w-[540px] lg:pt-8 xl:max-w-xl">
             <h1

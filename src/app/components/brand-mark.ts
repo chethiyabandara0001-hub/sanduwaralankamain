@@ -23,12 +23,18 @@ import {FirebaseClient} from '../services/firebase';
       </span>
       <span class="flex flex-col leading-none">
         <span
-          class="font-[var(--font-display)] text-[1.12rem] font-bold tracking-[-0.02em] text-[#1A241B] sm:text-[1.35rem] lg:text-[1.42rem]"
+          class="font-[var(--font-display)] text-[1.12rem] font-bold tracking-[-0.02em] sm:text-[1.35rem] lg:text-[1.42rem]"
+          [class]="lightOnMobile() ? 'text-white md:text-[#1A241B]' : 'text-[#1A241B]'"
         >
-          {{ brandParts().primary }}<span class="text-[#1E5E2F]"> {{ brandParts().accent }}</span>
+          {{ brandParts().primary }}<span
+            [class]="lightOnMobile() ? 'text-white md:text-[#1E5E2F]' : 'text-[#1E5E2F]'"
+          > {{ brandParts().accent }}</span>
         </span>
         @if (showTagline()) {
-          <span class="mt-1 font-[var(--font-sans)] text-[10.5px] font-medium tracking-[0.01em] text-[#4A554B] sm:mt-1.5 sm:text-[11.5px]">
+          <span
+            class="mt-1 font-[var(--font-sans)] text-[10.5px] font-medium tracking-[0.01em] sm:mt-1.5 sm:text-[11.5px]"
+            [class]="lightOnMobile() ? 'text-white/85 md:text-[#4A554B]' : 'text-[#4A554B]'"
+          >
             {{ logoSlot().subtitle }}
           </span>
         }
@@ -41,6 +47,7 @@ export class BrandMark {
 
   readonly showTagline = input<boolean>(false);
   readonly size = input<'md' | 'lg'>('md');
+  readonly lightOnMobile = input<boolean>(false);
 
   protected readonly logoSlot = computed(() => this.firebase.liveSiteImages()['brand-logo']);
 
