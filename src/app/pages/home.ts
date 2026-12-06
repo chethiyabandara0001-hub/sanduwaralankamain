@@ -42,11 +42,11 @@ interface PartnerFeedbackItem {
       aria-labelledby="hero-headline"
       class="relative w-full overflow-hidden bg-[#FAF9F5]"
     >
-      <!-- Right-Side Full-Bleed Hero Image with Smooth Left Diagonal Gradient Blend -->
-      <div class="relative mx-auto max-w-[1440px] lg:min-h-[645px]">
+      <!-- Right-Side Full-Bleed Hero Image (Full-Screen Underneath Hero on Mobile, Split-Blend on Desktop) -->
+      <div class="relative mx-auto min-h-[calc(100svh-74px)] max-w-[1440px] sm:min-h-[640px] lg:min-h-[645px]">
         <div
           data-gsap="hero-media"
-          class="relative mx-4 mt-3 overflow-hidden rounded-3xl shadow-xs sm:mx-6 lg:absolute lg:inset-y-0 lg:right-0 lg:mx-0 lg:mt-0 lg:w-[66%] lg:rounded-none lg:shadow-none"
+          class="absolute inset-0 overflow-hidden lg:left-auto lg:right-0 lg:w-[66%]"
         >
           <img
             #heroSlideImgEl
@@ -54,15 +54,20 @@ interface PartnerFeedbackItem {
             [alt]="activeHeroSlide().imageAlt"
             referrerpolicy="no-referrer"
             fetchpriority="high"
-            class="h-[260px] w-full object-cover object-center sm:h-[380px] lg:h-full"
+            class="h-full w-full object-cover object-center"
           />
+          <!-- Mobile Subtle Dark Botanical Gradient Scrim (Keeps Hero Image Rich & Highlighted) -->
+          <div
+            class="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B160E]/60 via-[#0B160E]/34 to-[#0B160E]/15 lg:hidden"
+            aria-hidden="true"
+          ></div>
           <!-- Clean Left-Edge Fade & Subtle Bottom Rim Only (No Smoky Haze) -->
           <div
             class="pointer-events-none absolute inset-y-0 left-0 hidden w-[28%] bg-gradient-to-r from-[#FAF9F5] via-[#FAF9F5]/75 to-transparent lg:block"
             aria-hidden="true"
           ></div>
           <div
-            class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#FAF9F5] to-transparent"
+            class="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[#FAF9F5] to-transparent lg:h-10"
             aria-hidden="true"
           ></div>
         </div>
@@ -89,18 +94,18 @@ interface PartnerFeedbackItem {
 
         <!-- Hero Content Container -->
         <div
-          class="relative z-10 mx-auto flex max-w-7xl flex-col justify-between px-5 pt-7 pb-14 sm:px-6 sm:pt-10 sm:pb-16 lg:min-h-[645px] lg:px-10 lg:pt-16 lg:pb-24"
+          class="relative z-10 mx-auto flex min-h-[calc(100svh-74px)] max-w-7xl flex-col justify-between px-5 pt-10 pb-14 sm:min-h-[640px] sm:px-6 sm:pt-12 sm:pb-16 lg:min-h-[645px] lg:px-10 lg:pt-16 lg:pb-24"
         >
           <div class="max-w-xl pt-1 lg:pt-8">
             <h1
               id="hero-headline"
               data-gsap="hero-item"
-              class="font-[var(--font-display)] text-[clamp(2.05rem,6.2vw,3.85rem)] font-bold leading-[1.08] tracking-[-0.02em] text-[#1A241B]"
+              class="font-[var(--font-display)] text-[clamp(2.05rem,6.2vw,3.85rem)] font-bold leading-[1.08] tracking-[-0.02em] !text-white drop-shadow-xs lg:!text-[#1A241B] lg:drop-shadow-none"
             >
               {{ heroTitleParts()[0] }}
               <span class="block">
                 {{ heroTitleParts()[1] }}
-                <span class="italic font-semibold text-[#1E5E2F]">
+                <span class="italic font-semibold !text-[#A8ECC0] lg:!text-[#1E5E2F]">
                   {{ siteImages()['home-hero'].kicker }}
                 </span>
                 {{ heroTitleParts()[2] }}
@@ -109,7 +114,7 @@ interface PartnerFeedbackItem {
 
             <p
               data-gsap="hero-item"
-              class="mt-4 max-w-md text-[15px] font-medium leading-relaxed text-[#3E4C40] sm:mt-5 sm:text-base"
+              class="mt-4 max-w-md text-[15px] font-medium leading-relaxed text-white/95 drop-shadow-xs sm:mt-5 sm:text-base lg:text-[#3E4C40] lg:drop-shadow-none"
             >
               {{ siteImages()['home-hero'].subtitle }}
             </p>
@@ -121,7 +126,7 @@ interface PartnerFeedbackItem {
             >
               <a
                 routerLink="/products"
-                class="inline-flex min-h-[46px] items-center justify-center gap-2.5 rounded-full bg-[#1E5E2F] px-7 py-3 text-xs font-semibold text-white shadow-xs transition-colors duration-200 hover:bg-[#154922] whitespace-nowrap sm:justify-start"
+                class="inline-flex min-h-[46px] items-center justify-center gap-2.5 rounded-full bg-[#1E5E2F] px-7 py-3 text-xs font-semibold text-white shadow-sm ring-1 ring-white/25 transition-colors duration-200 hover:bg-[#154922] whitespace-nowrap sm:justify-start lg:shadow-xs lg:ring-0"
               >
                 <span>{{ heroCtaParts()[0] }}</span>
                 <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
@@ -131,10 +136,10 @@ interface PartnerFeedbackItem {
 
               <a
                 routerLink="/process"
-                class="group inline-flex min-h-[46px] items-center justify-center gap-2.5 text-xs font-bold text-[#1A241B] transition-colors hover:text-[#1E5E2F] whitespace-nowrap sm:justify-start"
+                class="group inline-flex min-h-[46px] items-center justify-center gap-2.5 text-xs font-bold text-white drop-shadow-xs transition-colors hover:text-[#A8ECC0] whitespace-nowrap sm:justify-start lg:text-[#1A241B] lg:drop-shadow-none lg:hover:text-[#1E5E2F]"
               >
                 <span
-                  class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#1E5E2F]/45 bg-white/90 text-[#1E5E2F] transition-colors group-hover:bg-[#1E5E2F] group-hover:text-white"
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#1E5E2F]/45 bg-white/95 text-[#1E5E2F] transition-colors group-hover:bg-[#1E5E2F] group-hover:text-white"
                 >
                   <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
                     play_arrow
