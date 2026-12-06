@@ -25,7 +25,7 @@ interface NavLinkItem {
         class="pointer-events-none absolute top-0 left-0 h-[2.5px] w-full origin-left scale-x-0 bg-[#1E5E2F]"
       ></div>
       <div
-        class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-6 lg:h-[76px] lg:px-10"
+        class="mx-auto flex h-20 max-w-7xl items-center justify-between gap-8 px-6 lg:h-[88px] lg:px-10"
       >
         <!-- Zone 1: Brand Mark -->
         <a

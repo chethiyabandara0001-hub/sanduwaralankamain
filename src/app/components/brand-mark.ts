@@ -5,26 +5,30 @@ import {FirebaseClient} from '../services/firebase';
   selector: 'app-brand-mark',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span class="inline-flex items-center gap-3 whitespace-nowrap shrink-0">
+    <span class="inline-flex items-center gap-3.5 whitespace-nowrap shrink-0">
       <span
-        class="inline-flex items-center justify-center overflow-hidden rounded-full border border-[#1E5E2F]/25 bg-white p-0.5 shrink-0"
-        [class]="size() === 'lg' ? 'h-11 w-11' : 'h-10 w-10'"
+        class="inline-flex items-center justify-center overflow-hidden rounded-full shadow-xs shrink-0"
+        [class]="
+          size() === 'lg'
+            ? 'h-16 w-16 sm:h-[68px] sm:w-[68px]'
+            : 'h-13 w-13 sm:h-14 sm:w-14 lg:h-[60px] lg:w-[60px]'
+        "
       >
         <img
           [src]="logoSlot().imageUrl"
           [alt]="logoSlot().imageAlt"
           referrerpolicy="no-referrer"
-          class="h-full w-full rounded-full object-contain"
+          class="h-full w-full rounded-full object-cover"
         />
       </span>
       <span class="flex flex-col leading-none">
         <span
-          class="font-[var(--font-display)] text-[1.25rem] font-bold tracking-[-0.02em] text-[#1A241B]"
+          class="font-[var(--font-display)] text-[1.3rem] font-bold tracking-[-0.02em] text-[#1A241B] sm:text-[1.42rem]"
         >
-          {{ brandParts().primary }}<span class="text-[#1E5E2F]">{{ brandParts().accent }}</span>
+          {{ brandParts().primary }}<span class="text-[#1E5E2F]"> {{ brandParts().accent }}</span>
         </span>
         @if (showTagline()) {
-          <span class="mt-1 font-[var(--font-sans)] text-[11px] font-medium tracking-[0.01em] text-[#4A554B]">
+          <span class="mt-1.5 font-[var(--font-sans)] text-[11.5px] font-medium tracking-[0.01em] text-[#4A554B]">
             {{ logoSlot().subtitle }}
           </span>
         }

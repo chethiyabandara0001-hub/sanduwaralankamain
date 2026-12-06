@@ -44,7 +44,7 @@ interface PartnerFeedbackItem {
     >
       <!-- Right-Side Full-Bleed Hero Image with Smooth Left Diagonal Gradient Blend -->
       <div class="relative mx-auto max-w-[1440px] lg:min-h-[645px]">
-        <div data-gsap="hero-media" class="inset-y-0 right-0 w-full lg:absolute lg:w-[66%]">
+        <div data-gsap="hero-media" class="relative inset-y-0 right-0 w-full lg:absolute lg:w-[66%]">
           <img
             #heroSlideImgEl
             [src]="activeHeroSlide().imageUrl"
@@ -53,9 +53,13 @@ interface PartnerFeedbackItem {
             fetchpriority="high"
             class="h-[340px] w-full object-cover object-center sm:h-[420px] lg:h-full"
           />
-          <!-- Clean Left-Edge Transition Only (Right 66% of Hero Photo Remains 100% Unobstructed & Bright) -->
+          <!-- Clean Left-Edge Fade & Subtle Bottom Rim Only (No Smoky Haze) -->
           <div
-            class="pointer-events-none absolute inset-y-0 left-0 hidden w-[34%] bg-gradient-to-r from-[#FAF9F5] via-[#FAF9F5]/82 to-transparent lg:block"
+            class="pointer-events-none absolute inset-y-0 left-0 hidden w-[28%] bg-gradient-to-r from-[#FAF9F5] via-[#FAF9F5]/75 to-transparent lg:block"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#FAF9F5] to-transparent"
             aria-hidden="true"
           ></div>
         </div>
@@ -141,7 +145,7 @@ interface PartnerFeedbackItem {
             class="mt-12 flex flex-wrap items-center justify-between gap-6 pt-6 lg:mt-16"
           >
             <div
-              class="flex flex-wrap items-center gap-6 rounded-2xl bg-[#FAF9F5]/90 px-4 py-3 backdrop-blur-xs sm:gap-0 sm:divide-x sm:divide-[#1A241B]/12 sm:px-2"
+              class="flex flex-wrap items-center gap-6 rounded-2xl border border-[#1A241B]/8 bg-white px-5 py-3 shadow-sm sm:gap-0 sm:divide-x sm:divide-[#1A241B]/15 sm:px-6"
             >
               <div class="flex items-center gap-2.5 sm:pr-6">
                 <mat-icon class="!h-[22px] !w-[22px] !text-[22px] !text-[#1E5E2F]" aria-hidden="true">
@@ -177,7 +181,7 @@ interface PartnerFeedbackItem {
                 type="button"
                 (click)="prevHeroSlide()"
                 aria-label="Previous hero photograph"
-                class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/75 bg-[#1A241B]/45 text-white backdrop-blur-xs transition-colors hover:bg-[#1E5E2F]"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#1A241B]/20 bg-white/90 text-[#1A241B] shadow-xs backdrop-blur-xs transition-colors hover:border-[#1E5E2F] hover:bg-[#1E5E2F] hover:text-white"
               >
                 <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !leading-[18px]" aria-hidden="true">
                   arrow_back
@@ -187,7 +191,7 @@ interface PartnerFeedbackItem {
                 type="button"
                 (click)="nextHeroSlide()"
                 aria-label="Next hero photograph"
-                class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/75 bg-[#1A241B]/45 text-white backdrop-blur-xs transition-colors hover:bg-[#1E5E2F]"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#1A241B]/20 bg-white/90 text-[#1A241B] shadow-xs backdrop-blur-xs transition-colors hover:border-[#1E5E2F] hover:bg-[#1E5E2F] hover:text-white"
               >
                 <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !leading-[18px]" aria-hidden="true">
                   arrow_forward
@@ -473,33 +477,36 @@ interface PartnerFeedbackItem {
     </section>
 
     <!-- 5. "Our Process — Careful Preparation, Lasting Value" 4-Image Showcase Row (Matching Mockup Section 5) -->
-    <section aria-labelledby="process-heading" class="w-full bg-[#FAF9F5] py-14 lg:py-20">
+    <section
+      aria-labelledby="process-heading"
+      class="w-full bg-gradient-to-br from-[#4BA3E3] via-[#3588CC] to-[#2871B5] py-14 text-white lg:py-20"
+    >
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
         <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
-          <!-- Left Editorial Column with Outlined Pill Button -->
+          <!-- Left Editorial Column with White Outlined Pill Button -->
           <div data-gsap="reveal" class="lg:col-span-4 lg:pr-4">
             <div class="flex items-center gap-2.5">
-              <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
-              <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F]">
+              <span class="h-[2px] w-6 bg-white/85" aria-hidden="true"></span>
+              <span class="text-xs font-bold tracking-[0.04em] text-white/95">
                 {{ processSectionIntroParts()[0] }}
               </span>
             </div>
 
             <h2
               id="process-heading"
-              class="mt-3 font-[var(--font-display)] text-3xl font-bold leading-[1.15] tracking-[-0.02em] text-[#1A241B] sm:text-4xl"
+              class="mt-3 font-[var(--font-display)] text-3xl font-bold leading-[1.15] tracking-[-0.02em] !text-white sm:text-4xl"
             >
               {{ processSectionIntroParts()[1] }}
             </h2>
 
-            <p class="mt-4 text-sm leading-relaxed text-[#4A554B] sm:text-[15px]">
+            <p class="mt-4 text-sm leading-relaxed text-white/90 sm:text-[15px]">
               {{ processSectionIntroParts()[2] }}
             </p>
 
             <div class="mt-7">
               <a
                 routerLink="/process"
-                class="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[#1E5E2F]/55 bg-transparent px-6 py-2.5 text-xs font-bold text-[#1A241B] transition-colors duration-200 hover:bg-[#1E5E2F] hover:text-white whitespace-nowrap"
+                class="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-white/80 bg-white/10 px-6 py-2.5 text-xs font-bold text-white transition-colors duration-200 hover:bg-white hover:text-[#2367A6] whitespace-nowrap"
               >
                 <span>{{ siteImages()['home-process-01'].ctaLabel }}</span>
                 <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
