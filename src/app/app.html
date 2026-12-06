@@ -1,13 +1,14 @@
-@if (isAdminShell()) {
-  <div class="min-h-screen bg-[#F6FAFC] text-[#102C3F]">
-    <router-outlet />
-  </div>
-} @else {
-  <div class="flex min-h-screen flex-col bg-white text-[#102C3F]">
+<div
+  class="flex min-h-screen flex-col text-[#102C3F]"
+  [class]="isAdminShell() ? 'bg-[#F6FAFC]' : 'bg-white'"
+>
+  @if (!isAdminShell()) {
     <app-site-header />
-    <main class="flex-1">
-      <router-outlet />
-    </main>
+  }
+  <main class="flex-1">
+    <router-outlet />
+  </main>
+  @if (!isAdminShell()) {
     <app-site-footer />
-  </div>
-}
+  }
+</div>
