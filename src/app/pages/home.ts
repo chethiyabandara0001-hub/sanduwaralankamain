@@ -43,7 +43,7 @@ interface PartnerFeedbackItem {
       class="relative w-full overflow-hidden bg-[#FAF9F5]"
     >
       <!-- Right-Side Full-Bleed Hero Image with Smooth Left Diagonal Gradient Blend -->
-      <div class="relative mx-auto max-w-[1440px] lg:min-h-[610px]">
+      <div class="relative mx-auto max-w-[1440px] lg:min-h-[645px]">
         <div data-gsap="hero-media" class="inset-y-0 right-0 w-full lg:absolute lg:w-[66%]">
           <img
             #heroSlideImgEl
@@ -82,7 +82,7 @@ interface PartnerFeedbackItem {
 
         <!-- Hero Content Container -->
         <div
-          class="relative z-10 mx-auto flex max-w-7xl flex-col justify-between px-6 py-12 lg:min-h-[610px] lg:px-10 lg:py-16"
+          class="relative z-10 mx-auto flex max-w-7xl flex-col justify-between px-6 pt-12 pb-16 lg:min-h-[645px] lg:px-10 lg:pt-16 lg:pb-24"
         >
           <div class="max-w-xl pt-2 lg:pt-8">
             <h1
@@ -199,30 +199,30 @@ interface PartnerFeedbackItem {
       </div>
     </section>
 
-    <!-- 2. Rounded Sage-Cream 4-Pillar Strip (Matching Mockup Section 2) -->
-    <section aria-label="Core supply strengths" class="w-full bg-[#FAF9F5] pt-8 pb-12 lg:pt-10 lg:pb-16">
+    <!-- 2. Rounded Sage-Cream 4-Pillar Strip (Taller & Overlapping Hero Bottom Edge) -->
+    <section aria-label="Core supply strengths" class="relative z-20 w-full bg-transparent pb-12 lg:pb-16">
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
         <div
           data-gsap="stagger-group"
-          class="grid grid-cols-1 gap-6 rounded-2xl bg-[#F1F4EC] px-6 py-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#1A241B]/10 lg:px-4"
+          class="-mt-8 grid min-h-[152px] grid-cols-1 items-center gap-7 rounded-3xl border border-white/85 bg-[#F1F4EC] px-7 py-10 shadow-lg sm:-mt-10 sm:grid-cols-2 lg:-mt-12 lg:min-h-[178px] lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#1A241B]/12 lg:px-6 lg:py-12"
         >
           @for (pillar of featureStripItems(); track $index) {
             <div
               data-gsap="stagger-item"
-              class="flex items-start gap-4 lg:px-6"
+              class="flex items-center gap-4 lg:px-6"
             >
               <span
-                class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#E1EAD8] text-[#1E5E2F]"
+                class="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#E1EAD8] text-[#1E5E2F]"
               >
-                <mat-icon class="!h-[22px] !w-[22px] !text-[22px] !leading-[22px]" aria-hidden="true">
+                <mat-icon class="!h-[24px] !w-[24px] !text-[24px] !leading-[24px]" aria-hidden="true">
                   {{ pillar.icon }}
                 </mat-icon>
               </span>
               <div>
-                <h2 class="font-[var(--font-display)] text-base font-bold text-[#1A241B]">
+                <h2 class="font-[var(--font-display)] text-lg font-bold text-[#1A241B]">
                   {{ pillar.title }}
                 </h2>
-                <p class="mt-1 text-xs leading-relaxed text-[#4A554B]">
+                <p class="mt-1.5 text-xs leading-relaxed text-[#4A554B] sm:text-[13px]">
                   {{ pillar.subtitle }}
                 </p>
               </div>
