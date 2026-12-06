@@ -118,4 +118,20 @@ test('SupplyUpdate collection enforces strict schema bounds, image payload check
   );
 });
 
+test('SiteSectionImage collection enforces strict schema bounds, image payload checks, public reads, and admin-only writes', () => {
+  const rules = readRules();
+  const imgProps = blueprint.entities.SiteSectionImage.properties;
+
+  assert.ok(rules.includes(`data.sectionLabel.size() <= ${imgProps.sectionLabel.maxLength}`));
+  assert.ok(rules.includes(`data.imageAlt.size() <= ${imgProps.imageAlt.maxLength}`));
+  assert.match(
+    rules,
+    /match \/siteImages\/\{slotId\}[\s\S]*allow create: if isValidMaterialSlug\(slotId\)\s*&& isAdmin\(\)\s*&& isValidSiteSectionImage\(incoming\(\), slotId\)/,
+  );
+  assert.match(
+    rules,
+    /match \/siteImages\/\{slotId\}[\s\S]*incoming\(\)\.slotId == existing\(\)\.slotId/,
+  );
+});
+
 

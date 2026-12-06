@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MATERIALS} from '../data/catalog';
+import {MATERIALS, SITE_IMAGE_SLOTS} from '../data/catalog';
 import {
   buildAdminReplyMailtoUrl,
   buildAdminReplyWhatsAppUrl,
@@ -9,12 +9,15 @@ import {
   exportInquiriesToCsv,
   filterInquiries,
   generateSupplyUpdateId,
+  isValidSiteImageSlotId,
   mergePublishedMaterialWithCatalog,
   parseApplicationsInput,
   PersistedInquiryRecord,
   resolveLiveCatalogMaterials,
+  resolveLiveSiteImages,
   sanitizeAvailabilityNote,
   sanitizePublishedMaterialInput,
+  sanitizeSiteSectionImageInput,
   slugifyMaterialName,
   validateMaterialCatalogInput,
   validateSupplyUpdateInput,
@@ -241,3 +244,37 @@ test('supply update validation and ID generator support optional device-uploaded
   assert.equal(id, 'UPD-261205-103512045');
   assert.match(id, /^[a-zA-Z0-9_-]+$/);
 });
+
+test('site section image slot helpers resolve all 19 page & section slots and apply Firestore overrides', () => {
+  assert.equal(SITE_IMAGE_SLOTS.length, 19);
+  assert.equal(isValidSiteImageSlotId('home-hero'), true);
+  assert.equal(isValidSiteImageSlotId('brand-logo'), true);
+  assert.equal(isValidSiteImageSlotId('unknown-slot'), false);
+
+  const defaultResolved = resolveLiveSiteImages({});
+  assert.equal(Object.keys(defaultResolved).length, 19);
+  assert.equal(defaultResolved['home-hero'].isCustomized, false);
+
+  const customDataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+  const sanitized = sanitizeSiteSectionImageInput({
+    slotId: 'home-hero',
+    imageUrl: customDataUrl,
+    imageAlt: 'Custom device hero photo of Kurunegala coconut husks',
+  });
+  assert.equal(sanitized.page, 'home');
+  assert.equal(sanitized.imageUrl, customDataUrl);
+
+  const overriddenResolved = resolveLiveSiteImages({
+    'home-hero': {
+      ...sanitized,
+      updatedAtIso: '2026-12-05T19:00:00.000Z',
+    },
+  });
+  assert.equal(overriddenResolved['home-hero'].isCustomized, true);
+  assert.equal(overriddenResolved['home-hero'].imageUrl, customDataUrl);
+  assert.equal(
+    overriddenResolved['home-hero'].imageAlt,
+    'Custom device hero photo of Kurunegala coconut husks',
+  );
+});
+

@@ -262,6 +262,56 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "SiteSectionImage": {
+      "title": "SiteSectionImage",
+      "description": "Admin-managed image and alt text for a specific page section across the website, stored in Firestore and synced live to every page.",
+      "type": "object",
+      "properties": {
+        "slotId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Unique page-section image slot identifier matching the document ID."
+        },
+        "page": {
+          "type": "string",
+          "enum": ["global", "home", "products", "about", "process", "contact"],
+          "description": "Target page where this section image is rendered."
+        },
+        "sectionLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Human-readable page and section name."
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400000,
+          "description": "Compressed device-uploaded image data URL or asset/HTTPS URL stored in Firestore."
+        },
+        "imageAlt": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 220,
+          "description": "Accessible alt text for the section image."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest image update."
+        }
+      },
+      "required": [
+        "slotId",
+        "page",
+        "sectionLabel",
+        "imageUrl",
+        "imageAlt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -288,6 +338,12 @@
         "$ref": "#/entities/SupplyUpdate"
       },
       "description": "Non-PII admin-published commercial supply updates and images synced live to the storefront. Public read strictly for published documents; admin-only write."
+    },
+    "/siteImages/{slotId}": {
+      "schema": {
+        "$ref": "#/entities/SiteSectionImage"
+      },
+      "description": "Non-PII page and section images across Home, Products, About, Process, Contact, and Global Brand Mark. Public read; admin-only write."
     }
   }
 }

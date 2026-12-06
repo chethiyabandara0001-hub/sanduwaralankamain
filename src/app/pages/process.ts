@@ -2,15 +2,17 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
 } from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
-import {PROCESS_STEPS, SITE_IMAGES} from '../data/catalog';
+import {PROCESS_STEPS} from '../data/catalog';
 import {OrganicPhoto} from '../components/organic-photo';
 import {ContactCtaBanner} from '../components/contact-cta-banner';
+import {FirebaseClient} from '../services/firebase';
 import {GsapMotion} from '../services/gsap-motion';
 
 @Component({
@@ -51,7 +53,7 @@ import {GsapMotion} from '../services/gsap-motion';
 
     <!-- Full-Width Alternating Process Stages -->
     <div class="w-full">
-      @for (stage of steps; track stage.stepNumber; let i = $index) {
+      @for (stage of liveSteps(); track stage.stepNumber; let i = $index) {
         <section
           class="w-full py-20 lg:py-28"
           [class]="i % 2 === 1 ? 'sky-band-gradient' : 'bg-white'"
@@ -178,16 +180,32 @@ import {GsapMotion} from '../services/gsap-motion';
       </div>
     </section>
 
-    <app-contact-cta-banner [backgroundImage]="images.preparationYard" />
+    <app-contact-cta-banner
+      [backgroundImage]="siteImages()['process-cta-banner'].imageUrl"
+      [backgroundAlt]="siteImages()['process-cta-banner'].imageAlt"
+    />
   `,
 })
 export class ProcessPage {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   private readonly gsapMotion = inject(GsapMotion);
+  private readonly firebase = inject(FirebaseClient);
 
-  protected readonly steps = PROCESS_STEPS;
-  protected readonly images = SITE_IMAGES;
+  protected readonly siteImages = this.firebase.liveSiteImages;
+
+  protected readonly liveSteps = computed(() => {
+    const imgs = this.siteImages();
+    const slotIds = ['process-stage-01', 'process-stage-02', 'process-stage-03'] as const;
+    return PROCESS_STEPS.map((stage, index) => {
+      const slot = imgs[slotIds[index]];
+      return {
+        ...stage,
+        image: slot?.imageUrl || stage.image,
+        imageAlt: slot?.imageAlt || stage.imageAlt,
+      };
+    });
+  });
 
   constructor() {
     afterNextRender(() => {

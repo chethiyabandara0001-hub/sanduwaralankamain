@@ -12,7 +12,15 @@ import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {BrandMark} from '../components/brand-mark';
-import {BUSINESS_INFO, MATERIALS, MaterialSlug, SITE_IMAGES} from '../data/catalog';
+import {
+  BUSINESS_INFO,
+  MATERIALS,
+  MaterialSlug,
+  SITE_IMAGE_SLOTS,
+  SITE_IMAGES,
+  SiteImagePageId,
+  SiteImageSlotId,
+} from '../data/catalog';
 import {FirebaseClient, PersistedInquiryRecord} from '../services/firebase';
 import {
   AVAILABILITY_OPTIONS,
@@ -31,6 +39,7 @@ import {
   MaterialAvailabilityStatus,
   MaterialCatalogValidationErrors,
   parseApplicationsInput,
+  ResolvedSiteSectionImage,
   slugifyMaterialName,
   SUPPLY_UPDATE_LIMITS,
   SupplyUpdateRecord,
@@ -41,7 +50,7 @@ import {
 } from '../utils/admin';
 import {formatMaterialLabels, InquiryStatus} from '../utils/inquiry';
 
-type AdminSection = 'inquiries' | 'availability' | 'updates';
+type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
 
 @Component({
   selector: 'app-admin-page',
@@ -307,6 +316,32 @@ type AdminSection = 'inquiries' | 'availability' | 'updates';
 
               <button
                 type="button"
+                (click)="selectSection('images')"
+                [attr.aria-current]="activeSection() === 'images' ? 'page' : null"
+                class="flex min-h-[42px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-semibold transition-colors"
+                [class]="
+                  activeSection() === 'images'
+                    ? 'bg-[#EAF4E9] text-[#102C3F]'
+                    : 'text-[#29526D] hover:bg-[#DDF3FA]/45 hover:text-[#102C3F]'
+                "
+              >
+                <span class="inline-flex items-center gap-2.5">
+                  <mat-icon
+                    class="!h-[19px] !w-[19px] !text-[19px]"
+                    [class]="activeSection() === 'images' ? '!text-[#16864A]' : '!text-[#4A687C]'"
+                    aria-hidden="true"
+                  >
+                    photo_library
+                  </mat-icon>
+                  <span>Page & Section Images</span>
+                </span>
+                <span class="text-xs font-semibold text-[#4A687C] tabular-nums">
+                  {{ siteImageSlots.length + adminCatalogList().length }}
+                </span>
+              </button>
+
+              <button
+                type="button"
                 (click)="selectSection('updates')"
                 [attr.aria-current]="activeSection() === 'updates' ? 'page' : null"
                 class="flex min-h-[42px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-semibold transition-colors"
@@ -411,6 +446,9 @@ type AdminSection = 'inquiries' | 'availability' | 'updates';
                     }
                     @case ('availability') {
                       Material Catalog & Availability
+                    }
+                    @case ('images') {
+                      Page & Section Images (Every Page & Section)
                     }
                     @case ('updates') {
                       Commercial Supply Updates
@@ -1561,6 +1599,308 @@ type AdminSection = 'inquiries' | 'availability' | 'updates';
                   }
                 </div>
               </section>
+            } @else if (activeSection() === 'images') {
+              <!-- Section D: Page & Section Images Manager (Change Every Image in Every Section on Every Page) -->
+              <section aria-label="Page and section images manager" class="space-y-6">
+                <!-- Overview & Page Filter Banner -->
+                <div class="rounded-2xl border border-[#102C3F]/10 bg-white p-6">
+                  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div>
+                      <h2 class="text-base font-extrabold text-[#102C3F]">
+                        Every Image in Every Section Across All Pages (Firestore Sync)
+                      </h2>
+                      <p class="mt-1 text-sm text-[#29526D]">
+                        Upload new photographs directly from your device, choose a preset photo,
+                        update alt text, or reset any slot to default. Changes sync immediately to
+                        the live website from Firestore.
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                      <span
+                        class="rounded-full bg-[#EAF4E9] px-3.5 py-1.5 text-xs font-bold text-[#16864A] tabular-nums"
+                      >
+                        {{ customizedSiteImagesCount() }} of {{ siteImageSlots.length }} section
+                        slots customized
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Page Filter Tabs -->
+                  <div
+                    role="group"
+                    aria-label="Filter image slots by website page"
+                    class="mt-5 flex flex-wrap items-center gap-2 border-t border-[#102C3F]/10 pt-4"
+                  >
+                    @for (tab of imagePageTabs; track tab.value) {
+                      <button
+                        type="button"
+                        (click)="selectedImagePageFilter.set(tab.value)"
+                        [attr.aria-pressed]="selectedImagePageFilter() === tab.value"
+                        class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap"
+                        [class]="
+                          selectedImagePageFilter() === tab.value
+                            ? 'bg-[#102C3F] text-white'
+                            : 'bg-[#F6FAFC] text-[#29526D] hover:bg-[#DDF3FA]/70 hover:text-[#102C3F]'
+                        "
+                      >
+                        <mat-icon class="!h-[16px] !w-[16px] !text-[16px]" aria-hidden="true">
+                          {{ tab.icon }}
+                        </mat-icon>
+                        <span>{{ tab.label }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <!-- Page & Section Image Slots Grid -->
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  @for (slot of filteredSiteImages(); track slot.slotId) {
+                    <article
+                      class="flex flex-col justify-between overflow-hidden rounded-2xl border bg-white p-6 transition-colors"
+                      [class]="
+                        slot.isCustomized
+                          ? 'border-[#16864A]/45 ring-1 ring-[#16864A]/20'
+                          : 'border-[#102C3F]/10'
+                      "
+                    >
+                      <div>
+                        <!-- Header: Page Badge + Section Title + Status -->
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span
+                                class="rounded-md bg-[#DDF3FA] px-2.5 py-0.5 text-[11px] font-bold tracking-[0.06em] text-[#102C3F] uppercase"
+                              >
+                                {{ slot.pageLabel }}
+                              </span>
+                              <span
+                                class="rounded-md px-2 py-0.5 text-[11px] font-bold tracking-[0.04em] uppercase"
+                                [class]="
+                                  slot.isCustomized
+                                    ? 'bg-[#EAF4E9] text-[#16864A]'
+                                    : 'bg-[#F6FAFC] text-[#4A687C]'
+                                "
+                              >
+                                {{ slot.isCustomized ? 'Custom Firestore Photo' : 'Default Photo' }}
+                              </span>
+                            </div>
+                            <h3 class="mt-2 text-base font-extrabold text-[#102C3F]">
+                              {{ slot.sectionLabel }}
+                            </h3>
+                            <p class="mt-1 text-xs leading-relaxed text-[#4A687C]">
+                              {{ slot.description }}
+                            </p>
+                          </div>
+                          <span class="font-mono text-[11px] font-semibold text-[#4A687C]">
+                            siteImages/{{ slot.slotId }}
+                          </span>
+                        </div>
+
+                        <!-- Live Image Preview -->
+                        <div
+                          class="mt-4 overflow-hidden rounded-xl border border-[#102C3F]/10 bg-[#F6FAFC]"
+                        >
+                          <img
+                            [src]="slot.imageUrl"
+                            [alt]="slot.imageAlt"
+                            referrerpolicy="no-referrer"
+                            class="aspect-16/9 w-full object-cover"
+                            [class]="slot.slotId === 'brand-logo' ? 'object-contain p-4 bg-white' : 'object-cover'"
+                          />
+                        </div>
+
+                        <!-- Upload Photo from Device + Reset -->
+                        <div class="mt-4 flex flex-wrap items-center gap-2.5">
+                          <label
+                            [for]="'site-slot-upload-' + slot.slotId"
+                            class="inline-flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#16864A] bg-[#EAF4E9]/65 px-4 py-2 text-xs font-bold text-[#102C3F] transition-colors hover:bg-[#EAF4E9]"
+                          >
+                            <mat-icon
+                              class="!h-[18px] !w-[18px] !text-[18px] !text-[#16864A]"
+                              aria-hidden="true"
+                            >
+                              upload_file
+                            </mat-icon>
+                            <span>
+                              {{
+                                savingSiteSlotId() === slot.slotId
+                                  ? 'Uploading & Syncing to Firestore…'
+                                  : 'Upload Photo from Device'
+                              }}
+                            </span>
+                          </label>
+                          <input
+                            [id]="'site-slot-upload-' + slot.slotId"
+                            type="file"
+                            accept="image/*"
+                            (change)="onSiteImageFileSelected(slot, $event)"
+                            class="sr-only"
+                          />
+
+                          @if (slot.isCustomized) {
+                            <button
+                              type="button"
+                              (click)="resetSiteSlot(slot)"
+                              [disabled]="savingSiteSlotId() === slot.slotId"
+                              class="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#102C3F]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#102C3F] transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-800 disabled:opacity-55"
+                            >
+                              <mat-icon class="!h-[16px] !w-[16px] !text-[16px]" aria-hidden="true">
+                                restart_alt
+                              </mat-icon>
+                              <span>Reset Default</span>
+                            </button>
+                          }
+                        </div>
+
+                        <!-- Quick Preset Switcher -->
+                        <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                          <span class="text-[11px] font-semibold text-[#4A687C]">
+                            Quick Presets:
+                          </span>
+                          @for (preset of allSitePresetPhotos; track preset.label) {
+                            <button
+                              type="button"
+                              (click)="applyPresetToSiteSlot(slot, preset.url, preset.alt)"
+                              [disabled]="savingSiteSlotId() === slot.slotId"
+                              class="rounded-lg border border-[#102C3F]/12 bg-[#F6FAFC] px-2.5 py-1 text-[11px] font-semibold text-[#29526D] transition-colors hover:border-[#16864A] hover:text-[#102C3F] disabled:opacity-55"
+                            >
+                              {{ preset.label }}
+                            </button>
+                          }
+                        </div>
+
+                        <!-- Editable Image Alt Text -->
+                        <div class="mt-4 border-t border-[#102C3F]/10 pt-3.5">
+                          <label
+                            [for]="'site-slot-alt-' + slot.slotId"
+                            class="block text-[11px] font-bold tracking-[0.06em] text-[#4A687C] uppercase"
+                          >
+                            Image Alt Text (Accessibility & SEO)
+                          </label>
+                          <div class="mt-1.5 flex items-center gap-2">
+                            <input
+                              #altInput
+                              [id]="'site-slot-alt-' + slot.slotId"
+                              type="text"
+                              [value]="slot.imageAlt"
+                              [attr.maxlength]="materialLimits.imageAltMax"
+                              class="min-h-[38px] flex-1 rounded-xl border border-[#102C3F]/15 bg-[#F6FAFC] px-3 py-1.5 text-xs text-[#102C3F] focus:border-[#16864A] focus:bg-white focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              (click)="saveSiteSlotAlt(slot, altInput.value)"
+                              [disabled]="savingSiteSlotId() === slot.slotId"
+                              class="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-[#102C3F]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#102C3F] transition-colors hover:border-[#16864A] hover:text-[#16864A] disabled:opacity-55"
+                            >
+                              <mat-icon class="!h-[15px] !w-[15px] !text-[15px]" aria-hidden="true">
+                                save
+                              </mat-icon>
+                              <span>Save Alt</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      @if (slot.updatedAtIso) {
+                        <p class="mt-3 border-t border-[#102C3F]/8 pt-2.5 text-[11px] text-[#4A687C] tabular-nums">
+                          Last updated in Firestore {{ slot.updatedAtIso | date: 'medium' }}
+                        </p>
+                      }
+                    </article>
+                  }
+                </div>
+
+                <!-- Material Showcase Images on Home Section 2 & Products Page -->
+                @if (
+                  selectedImagePageFilter() === 'all' ||
+                  selectedImagePageFilter() === 'home' ||
+                  selectedImagePageFilter() === 'products'
+                ) {
+                  <div class="rounded-2xl border border-[#102C3F]/10 bg-white p-6">
+                    <div class="flex flex-col justify-between gap-3 border-b border-[#102C3F]/10 pb-4 sm:flex-row sm:items-center">
+                      <div>
+                        <span
+                          class="rounded-md bg-[#EAF4E9] px-2.5 py-0.5 text-[11px] font-bold tracking-[0.06em] text-[#16864A] uppercase"
+                        >
+                          Home Page (Section 2) & Products Page (Showcase Sections)
+                        </span>
+                        <h3 class="mt-2 text-base font-extrabold text-[#102C3F]">
+                          Material Showcase Photographs ({{ adminCatalogList().length }} items)
+                        </h3>
+                        <p class="mt-1 text-xs text-[#29526D]">
+                          These photographs appear in the "Our Core Coconut Materials" cards on the
+                          Home page and the full-width material rows on the Products page.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        (click)="selectSection('availability')"
+                        class="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-[#102C3F]/15 bg-[#F6FAFC] px-3.5 py-2 text-xs font-semibold text-[#102C3F] transition-colors hover:border-[#16864A] hover:text-[#16864A]"
+                      >
+                        <mat-icon class="!h-[16px] !w-[16px] !text-[16px]" aria-hidden="true">
+                          inventory_2
+                        </mat-icon>
+                        <span>Open Full Material Catalog Editor</span>
+                      </button>
+                    </div>
+
+                    <div class="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
+                      @for (item of adminCatalogList(); track item.materialSlug) {
+                        <div
+                          class="flex flex-col justify-between rounded-xl border border-[#102C3F]/10 bg-[#F6FAFC] p-4"
+                        >
+                          <div>
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="text-xs font-bold text-[#16864A] tabular-nums">
+                                {{ item.index }} · {{ item.name }}
+                              </span>
+                              <span class="font-mono text-[10px] text-[#4A687C]">
+                                {{ item.materialSlug }}
+                              </span>
+                            </div>
+                            <div class="mt-3 overflow-hidden rounded-lg border border-[#102C3F]/10 bg-white">
+                              <img
+                                [src]="item.imageUrl"
+                                [alt]="item.imageAlt"
+                                referrerpolicy="no-referrer"
+                                class="aspect-4/3 w-full object-cover"
+                              />
+                            </div>
+                          </div>
+
+                          <div class="mt-3">
+                            <label
+                              [for]="'images-tab-material-photo-' + item.materialSlug"
+                              class="flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#16864A] bg-white px-3 py-2 text-xs font-bold text-[#102C3F] transition-colors hover:bg-[#EAF4E9]"
+                            >
+                              <mat-icon
+                                class="!h-[16px] !w-[16px] !text-[16px] !text-[#16864A]"
+                                aria-hidden="true"
+                              >
+                                upload_file
+                              </mat-icon>
+                              <span>
+                                {{
+                                  savingMaterialSlug() === item.materialSlug
+                                    ? 'Uploading to Firestore…'
+                                    : 'Upload New Photo from Device'
+                                }}
+                              </span>
+                            </label>
+                            <input
+                              [id]="'images-tab-material-photo-' + item.materialSlug"
+                              type="file"
+                              accept="image/*"
+                              (change)="onQuickCardMaterialFileSelected(item, $event)"
+                              class="sr-only"
+                            />
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </section>
             } @else {
               <!-- Section C: Commercial Supply Updates Publisher (Add, Edit, Device Image Upload, Delete) -->
               <section aria-label="Commercial supply updates publisher" class="grid grid-cols-1 gap-6 xl:grid-cols-12">
@@ -1927,6 +2267,21 @@ export class AdminPage {
     {label: 'Closed', value: 'closed'},
   ];
 
+  protected readonly siteImageSlots = SITE_IMAGE_SLOTS;
+  protected readonly imagePageTabs: {
+    label: string;
+    value: 'all' | SiteImagePageId;
+    icon: string;
+  }[] = [
+    {label: 'All Pages', value: 'all', icon: 'apps'},
+    {label: 'Global Logo & Brand', value: 'global', icon: 'verified'},
+    {label: 'Home Page', value: 'home', icon: 'home'},
+    {label: 'Products Page', value: 'products', icon: 'inventory_2'},
+    {label: 'About Us Page', value: 'about', icon: 'business'},
+    {label: 'Our Process Page', value: 'process', icon: 'account_tree'},
+    {label: 'Contact Page', value: 'contact', icon: 'contact_mail'},
+  ];
+
   protected readonly presetPhotos = [
     {
       label: 'Coconut Husks',
@@ -1945,8 +2300,34 @@ export class AdminPage {
     },
   ];
 
+  protected readonly allSitePresetPhotos = [
+    ...this.presetPhotos,
+    {
+      label: 'Preparation Yard',
+      url: SITE_IMAGES.preparationYard,
+      alt: 'Sri Lankan coconut husk sorting and sun-drying yard',
+    },
+    {
+      label: 'Supply Bales',
+      url: SITE_IMAGES.supplyBales,
+      alt: 'Bundled coconut coir fibre and raw material bales ready for commercial dispatch',
+    },
+    {
+      label: 'Coconut Plantation',
+      url: SITE_IMAGES.plantationLandscape,
+      alt: 'Sri Lankan coconut plantation region supplying sustainable raw materials',
+    },
+    {
+      label: 'Brand Logo',
+      url: SITE_IMAGES.brandLogo,
+      alt: 'Sanduwara Lanka logo',
+    },
+  ];
+
   protected readonly activeSection = signal<AdminSection>('inquiries');
   protected readonly mobileMenuOpen = signal<boolean>(false);
+  protected readonly selectedImagePageFilter = signal<'all' | SiteImagePageId>('all');
+  protected readonly savingSiteSlotId = signal<SiteImageSlotId | null>(null);
 
   protected readonly signingIn = signal<boolean>(false);
   protected readonly loadingInquiries = signal<boolean>(false);
@@ -2032,6 +2413,24 @@ export class AdminPage {
   protected readonly publishedUpdatesCount = computed(
     () => this.supplyUpdates().filter((item) => item.published).length,
   );
+
+  protected readonly allResolvedSiteImages = computed<ResolvedSiteSectionImage[]>(() => {
+    const map = this.firebase.liveSiteImages();
+    return SITE_IMAGE_SLOTS.map((slot) => map[slot.slotId]);
+  });
+
+  protected readonly customizedSiteImagesCount = computed(
+    () => this.allResolvedSiteImages().filter((item) => item.isCustomized).length,
+  );
+
+  protected readonly filteredSiteImages = computed<ResolvedSiteSectionImage[]>(() => {
+    const filter = this.selectedImagePageFilter();
+    const all = this.allResolvedSiteImages();
+    if (filter === 'all') {
+      return all;
+    }
+    return all.filter((item) => item.page === filter);
+  });
 
   protected readonly filteredInquiries = computed(() =>
     filterInquiries(this.inquiries(), {
@@ -2374,6 +2773,117 @@ export class AdminPage {
       this.errorMessage.set('Could not publish all material records to Firestore.');
     } finally {
       this.publishingAll.set(false);
+    }
+  }
+
+  protected async onSiteImageFileSelected(
+    slot: ResolvedSiteSectionImage,
+    event: Event,
+  ): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    this.savingSiteSlotId.set(slot.slotId);
+    this.errorMessage.set(null);
+    this.noticeMessage.set(null);
+
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file);
+      await this.firebase.saveSiteSectionImage({
+        slotId: slot.slotId,
+        page: slot.page,
+        sectionLabel: slot.sectionLabel,
+        imageUrl: dataUrl,
+        imageAlt: slot.imageAlt || slot.defaultAlt,
+      });
+      this.noticeMessage.set(
+        `Uploaded and published new photo for "${slot.pageLabel} — ${slot.sectionLabel}" to Firestore.`,
+      );
+    } catch (error) {
+      this.errorMessage.set(
+        error instanceof Error
+          ? error.message
+          : 'Could not upload section photo to Firestore. Please try again.',
+      );
+    } finally {
+      this.savingSiteSlotId.set(null);
+      if (input) {
+        input.value = '';
+      }
+    }
+  }
+
+  protected async applyPresetToSiteSlot(
+    slot: ResolvedSiteSectionImage,
+    presetUrl: string,
+    presetAlt: string,
+  ): Promise<void> {
+    this.savingSiteSlotId.set(slot.slotId);
+    this.errorMessage.set(null);
+    this.noticeMessage.set(null);
+
+    try {
+      await this.firebase.saveSiteSectionImage({
+        slotId: slot.slotId,
+        page: slot.page,
+        sectionLabel: slot.sectionLabel,
+        imageUrl: presetUrl,
+        imageAlt: presetAlt || slot.imageAlt,
+      });
+      this.noticeMessage.set(
+        `Updated "${slot.pageLabel} — ${slot.sectionLabel}" image in Firestore.`,
+      );
+    } catch {
+      this.errorMessage.set('Could not update section image in Firestore. Please try again.');
+    } finally {
+      this.savingSiteSlotId.set(null);
+    }
+  }
+
+  protected async saveSiteSlotAlt(
+    slot: ResolvedSiteSectionImage,
+    rawAlt: string,
+  ): Promise<void> {
+    const trimmedAlt = rawAlt.trim() || slot.defaultAlt;
+    this.savingSiteSlotId.set(slot.slotId);
+    this.errorMessage.set(null);
+    this.noticeMessage.set(null);
+
+    try {
+      await this.firebase.saveSiteSectionImage({
+        slotId: slot.slotId,
+        page: slot.page,
+        sectionLabel: slot.sectionLabel,
+        imageUrl: slot.imageUrl,
+        imageAlt: trimmedAlt,
+      });
+      this.noticeMessage.set(
+        `Saved alt text for "${slot.pageLabel} — ${slot.sectionLabel}" in Firestore.`,
+      );
+    } catch {
+      this.errorMessage.set('Could not save image alt text to Firestore. Please try again.');
+    } finally {
+      this.savingSiteSlotId.set(null);
+    }
+  }
+
+  protected async resetSiteSlot(slot: ResolvedSiteSectionImage): Promise<void> {
+    this.savingSiteSlotId.set(slot.slotId);
+    this.errorMessage.set(null);
+    this.noticeMessage.set(null);
+
+    try {
+      await this.firebase.resetSiteSectionImage(slot.slotId);
+      this.noticeMessage.set(
+        `Reset "${slot.pageLabel} — ${slot.sectionLabel}" to its default photograph.`,
+      );
+    } catch {
+      this.errorMessage.set('Could not reset section image in Firestore. Please try again.');
+    } finally {
+      this.savingSiteSlotId.set(null);
     }
   }
 

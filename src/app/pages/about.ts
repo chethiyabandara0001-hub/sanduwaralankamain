@@ -9,13 +9,13 @@ import {
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {
-  SITE_IMAGES,
   SUSTAINABILITY_SEQUENCE,
   WHY_CHOOSE_US,
 } from '../data/catalog';
 import {OrganicPhoto} from '../components/organic-photo';
 import {ContactCtaBanner} from '../components/contact-cta-banner';
 import {LineIcon} from '../components/line-icon';
+import {FirebaseClient} from '../services/firebase';
 import {GsapMotion} from '../services/gsap-motion';
 
 @Component({
@@ -78,8 +78,8 @@ import {GsapMotion} from '../services/gsap-motion';
 
           <div data-gsap="hero-media" class="lg:col-span-6">
             <app-organic-photo
-              [src]="images.plantationLandscape"
-              alt="Sri Lankan coconut palm plantation estate with freshly gathered brown coconut husks"
+              [src]="siteImages()['about-hero'].imageUrl"
+              [alt]="siteImages()['about-hero'].imageAlt"
               containerClass="organic-shape-husks aspect-[16/11] w-full"
               imageClass="hover:scale-[1.02]"
               [eager]="true"
@@ -131,8 +131,8 @@ import {GsapMotion} from '../services/gsap-motion';
         <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
           <div data-gsap="photo" class="lg:col-span-5">
             <app-organic-photo
-              [src]="images.coirFibre"
-              alt="Natural golden-brown coconut coir fibres drying in daylight in Sri Lanka"
+              [src]="siteImages()['about-resource-feature'].imageUrl"
+              [alt]="siteImages()['about-resource-feature'].imageAlt"
               containerClass="organic-shape-fibre aspect-[4/3] w-full"
             />
           </div>
@@ -169,15 +169,19 @@ import {GsapMotion} from '../services/gsap-motion';
       </div>
     </section>
 
-    <app-contact-cta-banner [backgroundImage]="images.heroHusks" />
+    <app-contact-cta-banner
+      [backgroundImage]="siteImages()['about-cta-banner'].imageUrl"
+      [backgroundAlt]="siteImages()['about-cta-banner'].imageAlt"
+    />
   `,
 })
 export class AboutPage {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   private readonly gsapMotion = inject(GsapMotion);
+  private readonly firebase = inject(FirebaseClient);
 
-  protected readonly images = SITE_IMAGES;
+  protected readonly siteImages = this.firebase.liveSiteImages;
   protected readonly pillars = WHY_CHOOSE_US;
   protected readonly sequence = SUSTAINABILITY_SEQUENCE;
 

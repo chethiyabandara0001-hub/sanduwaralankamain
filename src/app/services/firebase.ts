@@ -32,21 +32,27 @@ import {
   where,
 } from 'firebase/firestore';
 import firebaseConfig from '../../../firebase-applet-config.json';
-import {MATERIALS, MaterialSlug} from '../data/catalog';
+import {MATERIALS, MaterialSlug, SITE_IMAGE_SLOTS, SiteImageSlotId} from '../data/catalog';
 import {
   buildMaterialEditorSeed,
   generateSupplyUpdateId,
   isKnownMaterialSlug,
+  isValidSiteImageSlotId,
   isValidSupplyUpdateScope,
   LiveMaterialView,
   MaterialAvailabilityRecord,
   MaterialAvailabilityStatus,
   PersistedInquiryRecord,
+  ResolvedSiteSectionImage,
   resolveLiveCatalogMaterials,
+  resolveLiveSiteImages,
   sanitizeAvailabilityNote,
   sanitizePublishedMaterialInput,
+  sanitizeSiteSectionImageInput,
   sanitizeSupplyUpdateInput,
   SaveMaterialAvailabilityInput,
+  SaveSiteSectionImageInput,
+  SiteSectionImageRecord,
   SupplyUpdateInput,
   SupplyUpdateRecord,
   SupplyUpdateScope,
@@ -111,6 +117,7 @@ export class FirebaseClient {
     {},
   );
   readonly publishedUpdates = signal<SupplyUpdateRecord[]>([]);
+  readonly siteImages = signal<Partial<Record<SiteImageSlotId, SiteSectionImageRecord>>>({});
   readonly publicSyncReady = signal<boolean>(false);
 
   /**
@@ -119,6 +126,14 @@ export class FirebaseClient {
    */
   readonly liveCatalogMaterials = computed<LiveMaterialView[]>(() =>
     resolveLiveCatalogMaterials(this.publishedMaterials()),
+  );
+
+  /**
+   * Live page & section images resolved directly from Firestore `/siteImages/{slotId}`
+   * (with fallback to default asset for any slot not yet customized).
+   */
+  readonly liveSiteImages = computed<Record<SiteImageSlotId, ResolvedSiteSectionImage>>(() =>
+    resolveLiveSiteImages(this.siteImages()),
   );
 
   readonly isAdmin = computed(() => {
@@ -201,6 +216,24 @@ export class FirebaseClient {
       },
       (error) => {
         this.logFirestoreError(error, OperationType.LIST, 'supplyUpdates');
+      },
+    );
+
+    const siteImagesQuery = query(collection(this.db, 'siteImages'), limit(40));
+    onSnapshot(
+      siteImagesQuery,
+      (snapshot) => {
+        const next: Partial<Record<SiteImageSlotId, SiteSectionImageRecord>> = {};
+        for (const docSnap of snapshot.docs) {
+          const parsed = this.parseSiteImageDoc(docSnap.id, docSnap.data());
+          if (parsed) {
+            next[parsed.slotId] = parsed;
+          }
+        }
+        this.siteImages.set(next);
+      },
+      (error) => {
+        this.logFirestoreError(error, OperationType.LIST, 'siteImages');
       },
     );
   }
@@ -354,6 +387,25 @@ export class FirebaseClient {
       imageAlt: String(data['imageAlt'] ?? ''),
       published: data['published'] === true,
       createdAtIso,
+      updatedAtIso,
+    };
+  }
+
+  private parseSiteImageDoc(id: string, data: DocumentData): SiteSectionImageRecord | null {
+    if (!isValidSiteImageSlotId(id)) {
+      return null;
+    }
+    const slotDef = SITE_IMAGE_SLOTS.find((slot) => slot.slotId === id) ?? SITE_IMAGE_SLOTS[0];
+    const updatedAtRaw = data['updatedAt'];
+    const updatedAtIso =
+      updatedAtRaw instanceof Timestamp ? updatedAtRaw.toDate().toISOString() : null;
+
+    return {
+      slotId: id,
+      page: slotDef.page,
+      sectionLabel: String(data['sectionLabel'] ?? '').trim() || slotDef.sectionLabel,
+      imageUrl: String(data['imageUrl'] ?? '').trim() || slotDef.defaultUrl,
+      imageAlt: String(data['imageAlt'] ?? '').trim() || slotDef.defaultAlt,
       updatedAtIso,
     };
   }
@@ -734,6 +786,47 @@ export class FirebaseClient {
     const docPath = `supplyUpdates/${id}`;
     try {
       await deleteDoc(doc(this.db, 'supplyUpdates', id));
+    } catch (error) {
+      this.handleFirestoreError(error, OperationType.DELETE, docPath);
+    }
+  }
+
+  async saveSiteSectionImage(
+    rawInput: SaveSiteSectionImageInput,
+  ): Promise<SiteSectionImageRecord> {
+    if (!this.db || !this.isAdmin()) {
+      throw new Error('Administrator access is required to update page section images.');
+    }
+
+    const clean = sanitizeSiteSectionImageInput(rawInput);
+    const docPath = `siteImages/${clean.slotId}`;
+    try {
+      await setDoc(doc(this.db, 'siteImages', clean.slotId), {
+        slotId: clean.slotId,
+        page: clean.page,
+        sectionLabel: clean.sectionLabel,
+        imageUrl: clean.imageUrl,
+        imageAlt: clean.imageAlt,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      this.handleFirestoreError(error, OperationType.WRITE, docPath);
+    }
+
+    return {
+      ...clean,
+      updatedAtIso: new Date().toISOString(),
+    };
+  }
+
+  async resetSiteSectionImage(slotId: SiteImageSlotId): Promise<void> {
+    if (!this.db || !this.isAdmin()) {
+      throw new Error('Administrator access is required to reset page section images.');
+    }
+
+    const docPath = `siteImages/${slotId}`;
+    try {
+      await deleteDoc(doc(this.db, 'siteImages', slotId));
     } catch (error) {
       this.handleFirestoreError(error, OperationType.DELETE, docPath);
     }

@@ -1,4 +1,5 @@
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, input} from '@angular/core';
+import {FirebaseClient} from '../services/firebase';
 
 @Component({
   selector: 'app-brand-mark',
@@ -6,8 +7,8 @@ import {ChangeDetectionStrategy, Component, input} from '@angular/core';
   template: `
     <span class="inline-flex items-center gap-3 whitespace-nowrap shrink-0">
       <img
-        src="/assets/logo/sanduwara-lanka-logo.png"
-        alt="Sanduwara Lanka logo"
+        [src]="logoSlot().imageUrl"
+        [alt]="logoSlot().imageAlt"
         referrerpolicy="no-referrer"
         [class]="
           size() === 'lg'
@@ -29,6 +30,10 @@ import {ChangeDetectionStrategy, Component, input} from '@angular/core';
   `,
 })
 export class BrandMark {
+  private readonly firebase = inject(FirebaseClient);
+
   readonly showTagline = input<boolean>(false);
   readonly size = input<'md' | 'lg'>('md');
+
+  protected readonly logoSlot = computed(() => this.firebase.liveSiteImages()['brand-logo']);
 }

@@ -1,4 +1,14 @@
-import {BUSINESS_INFO, MATERIALS, MaterialItem, MaterialSlug, SITE_IMAGES} from '../data/catalog';
+import {
+  BUSINESS_INFO,
+  MATERIALS,
+  MaterialItem,
+  MaterialSlug,
+  SITE_IMAGE_SLOTS,
+  SITE_IMAGES,
+  SiteImagePageId,
+  SiteImageSlotDefinition,
+  SiteImageSlotId,
+} from '../data/catalog';
 import {
   buildWhatsAppUrl,
   formatMaterialLabels,
@@ -138,6 +148,30 @@ export interface SupplyUpdateValidationErrors {
 export interface SupplyUpdateValidationResult {
   valid: boolean;
   errors: SupplyUpdateValidationErrors;
+}
+
+export interface SiteSectionImageRecord {
+  slotId: SiteImageSlotId;
+  page: SiteImagePageId;
+  sectionLabel: string;
+  imageUrl: string;
+  imageAlt: string;
+  updatedAtIso: string | null;
+}
+
+export interface SaveSiteSectionImageInput {
+  slotId: SiteImageSlotId;
+  page?: SiteImagePageId;
+  sectionLabel?: string;
+  imageUrl: string;
+  imageAlt: string;
+}
+
+export interface ResolvedSiteSectionImage extends SiteImageSlotDefinition {
+  imageUrl: string;
+  imageAlt: string;
+  isCustomized: boolean;
+  updatedAtIso: string | null;
 }
 
 export interface AvailabilityOptionMeta {
@@ -526,6 +560,57 @@ export function formatSupplyScopeLabel(
     MATERIALS.find((item) => item.slug === scope)?.name ??
     humanizeMaterialSlug(scope)
   );
+}
+
+export function isValidSiteImageSlotId(value: string): value is SiteImageSlotId {
+  return SITE_IMAGE_SLOTS.some((slot) => slot.slotId === value);
+}
+
+export function sanitizeSiteSectionImageInput(
+  input: SaveSiteSectionImageInput,
+): Omit<SiteSectionImageRecord, 'updatedAtIso'> {
+  const slotDef =
+    SITE_IMAGE_SLOTS.find((slot) => slot.slotId === input.slotId) ?? SITE_IMAGE_SLOTS[0];
+  const rawImg = (input.imageUrl ?? '')
+    .trim()
+    .slice(0, MATERIAL_AVAILABILITY_LIMITS.imageUrlMax);
+  const validImg = isValidImagePayloadFormat(rawImg) ? rawImg : slotDef.defaultUrl;
+  const rawAlt = (input.imageAlt ?? '').trim().slice(0, MATERIAL_AVAILABILITY_LIMITS.imageAltMax);
+
+  return {
+    slotId: slotDef.slotId,
+    page: slotDef.page,
+    sectionLabel: (input.sectionLabel ?? slotDef.sectionLabel).trim().slice(0, 140) || slotDef.sectionLabel,
+    imageUrl: validImg,
+    imageAlt: rawAlt.length >= MATERIAL_AVAILABILITY_LIMITS.imageAltMin ? rawAlt : slotDef.defaultAlt,
+  };
+}
+
+export function resolveLiveSiteImages(
+  firestoreMap: Partial<Record<SiteImageSlotId, SiteSectionImageRecord>>,
+): Record<SiteImageSlotId, ResolvedSiteSectionImage> {
+  const result = {} as Record<SiteImageSlotId, ResolvedSiteSectionImage>;
+  for (const slot of SITE_IMAGE_SLOTS) {
+    const saved = firestoreMap[slot.slotId];
+    if (saved && isValidImagePayloadFormat(saved.imageUrl)) {
+      result[slot.slotId] = {
+        ...slot,
+        imageUrl: saved.imageUrl,
+        imageAlt: saved.imageAlt || slot.defaultAlt,
+        isCustomized: true,
+        updatedAtIso: saved.updatedAtIso,
+      };
+    } else {
+      result[slot.slotId] = {
+        ...slot,
+        imageUrl: slot.defaultUrl,
+        imageAlt: slot.defaultAlt,
+        isCustomized: false,
+        updatedAtIso: null,
+      };
+    }
+  }
+  return result;
 }
 
 /**

@@ -14,7 +14,7 @@ import {
 import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
-import {BUSINESS_INFO, MaterialSlug, SITE_IMAGES} from '../data/catalog';
+import {BUSINESS_INFO, MaterialSlug} from '../data/catalog';
 import {
   BLUEPRINT_LIMITS,
   buildMailtoUrl,
@@ -107,8 +107,8 @@ import {GsapMotion} from '../services/gsap-motion';
 
             <div data-gsap="hero-media" class="mt-10 hidden lg:block">
               <app-organic-photo
-                [src]="images.heroHusks"
-                alt="Freshly collected Sri Lankan coconut husks at an outdoor agricultural collection site"
+                [src]="siteImages()['contact-sidebar-photo'].imageUrl"
+                [alt]="siteImages()['contact-sidebar-photo'].imageAlt"
                 containerClass="organic-shape-husks aspect-[16/10] w-full"
                 [eager]="true"
               />
@@ -460,7 +460,7 @@ export class ContactPage implements OnInit {
 
   protected readonly business = BUSINESS_INFO;
   protected readonly materials = this.firebase.liveCatalogMaterials;
-  protected readonly images = SITE_IMAGES;
+  protected readonly siteImages = this.firebase.liveSiteImages;
   protected readonly limits = BLUEPRINT_LIMITS;
 
   protected readonly directWhatsAppHref = buildWhatsAppUrl(

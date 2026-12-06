@@ -43,6 +43,7 @@ export const BUSINESS_INFO = {
 } as const;
 
 export const SITE_IMAGES = {
+  brandLogo: '/assets/logo/sanduwara-lanka-logo.png',
   heroHusks: '/assets/images/hero_coconut_husks_1796486806787.jpg',
   coirFibre: '/assets/images/product_coir_fibre_1796486815558.jpg',
   huskChips: '/assets/images/product_husk_chips_1796486806805.jpg',
@@ -50,6 +51,220 @@ export const SITE_IMAGES = {
   supplyBales: '/assets/images/process_coir_bales_supply_1796486830024.jpg',
   plantationLandscape: '/assets/images/plantation_landscape_banner_1796486828764.jpg',
 } as const;
+
+export type SiteImagePageId = 'global' | 'home' | 'products' | 'about' | 'process' | 'contact';
+
+export type SiteImageSlotId =
+  | 'brand-logo'
+  | 'home-hero'
+  | 'home-process-01'
+  | 'home-process-02'
+  | 'home-process-03'
+  | 'home-sustainability-main'
+  | 'home-sustainability-step-01'
+  | 'home-sustainability-step-02'
+  | 'home-sustainability-step-03'
+  | 'home-cta-banner'
+  | 'products-cta-banner'
+  | 'about-hero'
+  | 'about-resource-feature'
+  | 'about-cta-banner'
+  | 'process-stage-01'
+  | 'process-stage-02'
+  | 'process-stage-03'
+  | 'process-cta-banner'
+  | 'contact-sidebar-photo';
+
+export interface SiteImageSlotDefinition {
+  slotId: SiteImageSlotId;
+  page: SiteImagePageId;
+  pageLabel: string;
+  sectionLabel: string;
+  description: string;
+  defaultUrl: string;
+  defaultAlt: string;
+}
+
+export const SITE_IMAGE_SLOTS: readonly SiteImageSlotDefinition[] = [
+  {
+    slotId: 'brand-logo',
+    page: 'global',
+    pageLabel: 'Global Brand & Navigation',
+    sectionLabel: 'Brand Mark Logo (Header, Footer & Admin)',
+    description: 'Primary circular brand emblem shown in the top navigation bar, footer, and admin header.',
+    defaultUrl: SITE_IMAGES.brandLogo,
+    defaultAlt: 'Sanduwara Lanka logo',
+  },
+  {
+    slotId: 'home-hero',
+    page: 'home',
+    pageLabel: 'Home Page',
+    sectionLabel: 'Section 1 · Hero Split-Screen Main Photograph',
+    description: 'Right-hand organic masked hero photograph at the top of the Home page.',
+    defaultUrl: SITE_IMAGES.heroHusks,
+    defaultAlt:
+      'Freshly collected raw Sri Lankan coconut husks gathered at an agricultural collection yard with palm trees',
+  },
+  {
+    slotId: 'home-process-01',
+    page: 'home',
+    pageLabel: 'Home Page',
+    sectionLabel: 'Section 4 · Our Process — Step 01 (Collection)',
+    description: 'Documentary photograph for Step 01 (Collection) on the Home page process section.',
+    defaultUrl: SITE_IMAGES.heroHusks,
+    defaultAlt: 'Raw coconut husks collected in a Sri Lankan agricultural yard beneath palm trees',
+  },
+  {
+    slotId: 'home-process-02',
+    page: 'home',
+    pageLabel: 'Home Page',
+    sectionLabel: 'Section 4 · Our Process — Step 02 (Preparation)',
+    description: 'Documentary photograph for Step 02 (Preparation) on the Home page process section.',
+    defaultUrl: SITE_IMAGES.preparationYard,
+    defaultAlt:
+      'Sri Lankan coconut husk sorting and coir fibre preparation yard under natural daylight',
+  },
+  {
+    slotId: 'home-process-03',
+    page: 'home',
+    pageLabel: 'Home Page',
+    sectionLabel: 'Section 4 · Our Process — Step 03 (Supply)',
+    description: 'Documentary photograph for Step 03 (Supply) on the Home page process section.',
+    defaultUrl: SITE_IMAGES.supplyBales,
+    defaultAlt:
+      'Stacked compressed bales of natural coconut coir fibre ready for commercial supply',
+  },
+  {
+    slotId: 'home-sustainability-main',
+    page: 'home',
+    pageLabel: 'Home Page',
+    sectionLabel: 'Section 5 · Sustainability — Featured Left Photograph',
+    description: 'Main organic-masked photograph in the Resource Utilization / Sustainability band.',
+    defaultUrl: SITE_IMAGES.preparationYard,
+    defaultAlt: 'Natural coconut coir fibre preparation and drying in warm Sri Lankan daylight',
+  },
+  {
+    slotId: 'home-sustainability-step-01',
+    page: 'home',
+    pageLabel: 'Home Page',
+    sectionLabel: 'Section 5 · Sustainability Sequence 01 (Coconut Husk)',
+    description: 'First circular thumbnail in the Home page resource utilization sequence.',
+    defaultUrl: SITE_IMAGES.heroHusks,
+    defaultAlt: 'Raw Sri Lankan coconut husks',
+  },
+  {
+    slotId: 'home-sustainability-step-02',
+    page: 'home',
+    pageLabel: 'Home Page',
+    sectionLabel: 'Section 5 · Sustainability Sequence 02 (Coir Fibre / Husk Chips)',
+    description: 'Second circular thumbnail in the Home page resource utilization sequence.',
+    defaultUrl: SITE_IMAGES.coirFibre,
+    defaultAlt: 'Extracted natural coconut coir fibre',
+  },
+  {
+    slotId: 'home-sustainability-step-03',
+    page: 'home',
+    pageLabel: 'Home Page',
+    sectionLabel: 'Section 5 · Sustainability Sequence 03 (Applications)',
+    description: 'Third circular thumbnail in the Home page resource utilization sequence.',
+    defaultUrl: SITE_IMAGES.huskChips,
+    defaultAlt: 'Prepared coconut husk chips for horticulture and agriculture',
+  },
+  {
+    slotId: 'home-cta-banner',
+    page: 'home',
+    pageLabel: 'Home Page',
+    sectionLabel: 'Section 6 · Home Contact CTA Banner Background',
+    description: 'Full-width background photograph behind the bottom Contact CTA banner on the Home page.',
+    defaultUrl: SITE_IMAGES.plantationLandscape,
+    defaultAlt: 'Sri Lankan coconut husks and natural agricultural landscape',
+  },
+  {
+    slotId: 'products-cta-banner',
+    page: 'products',
+    pageLabel: 'Products Page',
+    sectionLabel: 'Bottom Section · Products Contact CTA Banner Background',
+    description: 'Full-width background photograph behind the bottom Contact CTA banner on the Products page.',
+    defaultUrl: SITE_IMAGES.plantationLandscape,
+    defaultAlt: 'Sri Lankan coconut husks and natural agricultural landscape',
+  },
+  {
+    slotId: 'about-hero',
+    page: 'about',
+    pageLabel: 'About Us Page',
+    sectionLabel: 'Section 1 · About Editorial Split Hero Photograph',
+    description: 'Right-hand plantation photograph in the About Us page hero section.',
+    defaultUrl: SITE_IMAGES.plantationLandscape,
+    defaultAlt:
+      'Sri Lankan coconut palm plantation estate with freshly gathered brown coconut husks',
+  },
+  {
+    slotId: 'about-resource-feature',
+    page: 'about',
+    pageLabel: 'About Us Page',
+    sectionLabel: 'Section 3 · Natural Resource Value Feature Photograph',
+    description: 'Left-hand coir fibre photograph in the Making More of Nature’s Resources section.',
+    defaultUrl: SITE_IMAGES.coirFibre,
+    defaultAlt: 'Natural golden-brown coconut coir fibres drying in daylight in Sri Lanka',
+  },
+  {
+    slotId: 'about-cta-banner',
+    page: 'about',
+    pageLabel: 'About Us Page',
+    sectionLabel: 'Section 4 · About Contact CTA Banner Background',
+    description: 'Full-width background photograph behind the bottom Contact CTA banner on the About Us page.',
+    defaultUrl: SITE_IMAGES.heroHusks,
+    defaultAlt: 'Sri Lankan coconut husks and natural agricultural landscape',
+  },
+  {
+    slotId: 'process-stage-01',
+    page: 'process',
+    pageLabel: 'Our Process Page',
+    sectionLabel: 'Stage 01 · Collection Photograph',
+    description: 'Feature photograph for Stage 01 (Collection) on the Our Process page.',
+    defaultUrl: SITE_IMAGES.heroHusks,
+    defaultAlt: 'Raw coconut husks collected in a Sri Lankan agricultural yard beneath palm trees',
+  },
+  {
+    slotId: 'process-stage-02',
+    page: 'process',
+    pageLabel: 'Our Process Page',
+    sectionLabel: 'Stage 02 · Preparation Photograph',
+    description: 'Feature photograph for Stage 02 (Preparation) on the Our Process page.',
+    defaultUrl: SITE_IMAGES.preparationYard,
+    defaultAlt:
+      'Sri Lankan coconut husk sorting and coir fibre preparation yard under natural daylight',
+  },
+  {
+    slotId: 'process-stage-03',
+    page: 'process',
+    pageLabel: 'Our Process Page',
+    sectionLabel: 'Stage 03 · Supply Photograph',
+    description: 'Feature photograph for Stage 03 (Supply) on the Our Process page.',
+    defaultUrl: SITE_IMAGES.supplyBales,
+    defaultAlt:
+      'Stacked compressed bales of natural coconut coir fibre ready for commercial supply',
+  },
+  {
+    slotId: 'process-cta-banner',
+    page: 'process',
+    pageLabel: 'Our Process Page',
+    sectionLabel: 'Bottom Section · Process Contact CTA Banner Background',
+    description: 'Full-width background photograph behind the bottom Contact CTA banner on the Our Process page.',
+    defaultUrl: SITE_IMAGES.preparationYard,
+    defaultAlt: 'Sri Lankan coconut husks and natural agricultural landscape',
+  },
+  {
+    slotId: 'contact-sidebar-photo',
+    page: 'contact',
+    pageLabel: 'Contact Page',
+    sectionLabel: 'Left Column · Contact & Quotations Feature Photograph',
+    description: 'Organic-masked photograph displayed in the left contact details column on the Contact page.',
+    defaultUrl: SITE_IMAGES.heroHusks,
+    defaultAlt:
+      'Freshly collected Sri Lankan coconut husks at an outdoor agricultural collection site',
+  },
+] as const;
 
 export const MATERIALS: MaterialItem[] = [
   {

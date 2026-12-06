@@ -12,7 +12,6 @@ import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {
   PROCESS_STEPS,
-  SITE_IMAGES,
   SUSTAINABILITY_SEQUENCE,
   WHY_CHOOSE_US,
 } from '../data/catalog';
@@ -92,8 +91,8 @@ import {GsapMotion} from '../services/gsap-motion';
                 aria-hidden="true"
               ></div>
               <app-organic-photo
-                [src]="images.heroHusks"
-                alt="Freshly collected raw Sri Lankan coconut husks gathered at an agricultural collection yard with palm trees"
+                [src]="siteImages()['home-hero'].imageUrl"
+                [alt]="siteImages()['home-hero'].imageAlt"
                 containerClass="organic-hero-mask h-full w-full"
                 imageClass="hover:scale-[1.02]"
                 [eager]="true"
@@ -351,7 +350,7 @@ import {GsapMotion} from '../services/gsap-motion';
           data-gsap="stagger-group"
           class="relative mt-16 grid grid-cols-1 gap-12 border-l-2 border-[#DDF3FA] pl-7 lg:mt-20 lg:grid-cols-3 lg:gap-12 lg:border-l-0 lg:pl-0"
         >
-          @for (step of processSteps; track step.stepNumber; let isLast = $last) {
+          @for (step of homeProcessSteps(); track step.stepNumber; let isLast = $last) {
             <li data-gsap="stagger-item" class="relative flex flex-col">
               <span
                 class="absolute -left-[35px] top-3 h-3.5 w-3.5 rounded-full border-2 border-[#16864A] bg-white lg:hidden"
@@ -429,8 +428,8 @@ import {GsapMotion} from '../services/gsap-motion';
         <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
           <div data-gsap="photo" class="lg:col-span-5">
             <app-organic-photo
-              [src]="images.preparationYard"
-              alt="Natural coconut coir fibre preparation and drying in warm Sri Lankan daylight"
+              [src]="siteImages()['home-sustainability-main'].imageUrl"
+              [alt]="siteImages()['home-sustainability-main'].imageAlt"
               containerClass="organic-shape-husks aspect-[4/3] w-full"
               imageClass="hover:scale-[1.02]"
             />
@@ -455,7 +454,7 @@ import {GsapMotion} from '../services/gsap-motion';
             <div
               class="mt-10 grid grid-cols-1 gap-6 border-t border-[#102C3F]/10 pt-8 sm:grid-cols-3 sm:gap-4"
             >
-              @for (stage of sustainabilitySequence; track stage.step; let isLast = $last) {
+              @for (stage of homeSustainabilitySequence(); track stage.step; let isLast = $last) {
                 <div class="relative flex items-start gap-4 sm:flex-col sm:gap-3">
                   <div class="flex items-center gap-3 sm:w-full">
                     <div
@@ -556,7 +555,10 @@ import {GsapMotion} from '../services/gsap-motion';
     }
 
     <!-- 6. Full-Width Contact CTA Banner -->
-    <app-contact-cta-banner [backgroundImage]="images.plantationLandscape" />
+    <app-contact-cta-banner
+      [backgroundImage]="siteImages()['home-cta-banner'].imageUrl"
+      [backgroundAlt]="siteImages()['home-cta-banner'].imageAlt"
+    />
   `,
 })
 export class HomePage {
@@ -565,16 +567,43 @@ export class HomePage {
   private readonly gsapMotion = inject(GsapMotion);
   private readonly firebase = inject(FirebaseClient);
 
-  protected readonly images = SITE_IMAGES;
   protected readonly whyChooseUs = WHY_CHOOSE_US;
-  protected readonly processSteps = PROCESS_STEPS;
-  protected readonly sustainabilitySequence = SUSTAINABILITY_SEQUENCE;
-
+  protected readonly siteImages = this.firebase.liveSiteImages;
   protected readonly liveMaterials = this.firebase.liveCatalogMaterials;
 
   protected readonly featuredMaterial = computed(() => this.liveMaterials()[0] ?? null);
 
   protected readonly secondaryMaterials = computed(() => this.liveMaterials().slice(1));
+
+  protected readonly homeProcessSteps = computed(() => {
+    const imgs = this.siteImages();
+    const slotIds = ['home-process-01', 'home-process-02', 'home-process-03'] as const;
+    return PROCESS_STEPS.map((step, index) => {
+      const slot = imgs[slotIds[index]];
+      return {
+        ...step,
+        image: slot?.imageUrl || step.image,
+        imageAlt: slot?.imageAlt || step.imageAlt,
+      };
+    });
+  });
+
+  protected readonly homeSustainabilitySequence = computed(() => {
+    const imgs = this.siteImages();
+    const slotIds = [
+      'home-sustainability-step-01',
+      'home-sustainability-step-02',
+      'home-sustainability-step-03',
+    ] as const;
+    return SUSTAINABILITY_SEQUENCE.map((stage, index) => {
+      const slot = imgs[slotIds[index]];
+      return {
+        ...stage,
+        image: slot?.imageUrl || stage.image,
+        imageAlt: slot?.imageAlt || stage.imageAlt,
+      };
+    });
+  });
 
   protected readonly latestUpdates = computed(() => this.firebase.publishedUpdates().slice(0, 3));
 

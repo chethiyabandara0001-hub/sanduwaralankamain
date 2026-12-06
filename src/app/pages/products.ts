@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
-import {BUSINESS_INFO, MaterialSlug, SITE_IMAGES} from '../data/catalog';
+import {BUSINESS_INFO, MaterialSlug} from '../data/catalog';
 import {buildWhatsAppUrl} from '../utils/inquiry';
 import {
   formatSupplyScopeLabel,
@@ -288,7 +288,10 @@ type ProductFilter = 'all' | MaterialSlug;
       </div>
     </section>
 
-    <app-contact-cta-banner [backgroundImage]="images.plantationLandscape" />
+    <app-contact-cta-banner
+      [backgroundImage]="siteImages()['products-cta-banner'].imageUrl"
+      [backgroundAlt]="siteImages()['products-cta-banner'].imageAlt"
+    />
   `,
 })
 export class ProductsPage {
@@ -297,7 +300,7 @@ export class ProductsPage {
   private readonly gsapMotion = inject(GsapMotion);
   private readonly firebase = inject(FirebaseClient);
 
-  protected readonly images = SITE_IMAGES;
+  protected readonly siteImages = this.firebase.liveSiteImages;
   protected readonly activeFilter = signal<ProductFilter>('all');
 
   protected readonly liveMaterials = this.firebase.liveCatalogMaterials;

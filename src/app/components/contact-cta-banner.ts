@@ -15,7 +15,7 @@ import {buildWhatsAppUrl} from '../utils/inquiry';
     >
       <img
         [src]="backgroundImage()"
-        alt="Sri Lankan coconut husks and natural agricultural landscape"
+        [alt]="backgroundAlt()"
         referrerpolicy="no-referrer"
         class="absolute inset-0 h-full w-full object-cover object-center"
       />
@@ -63,6 +63,9 @@ import {buildWhatsAppUrl} from '../utils/inquiry';
 })
 export class ContactCtaBanner {
   readonly backgroundImage = input<string>(SITE_IMAGES.plantationLandscape);
+  readonly backgroundAlt = input<string>(
+    'Sri Lankan coconut husks and natural agricultural landscape',
+  );
 
   protected readonly whatsAppHref = buildWhatsAppUrl(
     BUSINESS_INFO.phoneE164,

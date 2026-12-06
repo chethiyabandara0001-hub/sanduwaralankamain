@@ -319,5 +319,52 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(updateId) && isAdmin();
     }
+
+    function isValidSiteSectionImage(data, slotId) {
+      return data.keys().hasAll([
+          'slotId',
+          'page',
+          'sectionLabel',
+          'imageUrl',
+          'imageAlt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slotId',
+          'page',
+          'sectionLabel',
+          'imageUrl',
+          'imageAlt',
+          'updatedAt'
+        ])
+        && isValidMaterialSlug(data.slotId)
+        && data.slotId == slotId
+        && data.page is string
+        && data.page in ['global', 'home', 'products', 'about', 'process', 'contact']
+        && data.sectionLabel is string
+        && data.sectionLabel.size() >= 2
+        && data.sectionLabel.size() <= 140
+        && isValidImagePayload(data.imageUrl)
+        && data.imageAlt is string
+        && data.imageAlt.size() >= 2
+        && data.imageAlt.size() <= 220
+        && data.updatedAt is timestamp;
+    }
+
+    // Public non-PII page & section images managed by administrators
+    match /siteImages/{slotId} {
+      allow get: if isValidMaterialSlug(slotId);
+      allow list: if true;
+      allow create: if isValidMaterialSlug(slotId)
+        && isAdmin()
+        && isValidSiteSectionImage(incoming(), slotId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidMaterialSlug(slotId)
+        && isAdmin()
+        && isValidSiteSectionImage(incoming(), slotId)
+        && incoming().updatedAt == request.time
+        && incoming().slotId == existing().slotId;
+      allow delete: if isValidMaterialSlug(slotId) && isAdmin();
+    }
   }
 }
