@@ -10,86 +10,87 @@ import {
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {PROCESS_STEPS} from '../data/catalog';
-import {OrganicPhoto} from '../components/organic-photo';
 import {ContactCtaBanner} from '../components/contact-cta-banner';
 import {FirebaseClient} from '../services/firebase';
 import {GsapMotion} from '../services/gsap-motion';
+import {splitPipeList, splitPipeParts} from '../utils/admin';
 
 @Component({
   selector: 'app-process-page',
-  imports: [RouterLink, MatIconModule, OrganicPhoto, ContactCtaBanner],
+  imports: [RouterLink, MatIconModule, ContactCtaBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Opening Header -->
     <section
       aria-labelledby="process-hero-heading"
-      class="hero-atmosphere w-full border-b border-[#102C3F]/8 py-16 lg:py-24"
+      class="w-full border-b border-[#1A241B]/8 bg-[#FAF9F5] py-14 lg:py-22"
     >
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
         <div class="max-w-3xl">
-          <div data-gsap="hero-item" class="flex items-center gap-3">
-            <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
-              Our Process
+          <div data-gsap="hero-item" class="flex items-center gap-2.5">
+            <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
+            <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F]">
+              {{ siteImages()['process-cta-banner'].kicker }}
             </span>
-            <span class="h-px w-12 bg-[#16864A]/45" aria-hidden="true"></span>
           </div>
 
           <h1
             id="process-hero-heading"
             data-gsap="hero-item"
-            class="mt-4 text-[clamp(2.15rem,3.8vw,3.4rem)] font-extrabold leading-[1.1] tracking-[-0.028em] text-[#102C3F]"
+            class="mt-4 font-[var(--font-display)] text-[clamp(2.2rem,3.9vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#1A241B]"
           >
-            From Coconut Plantation to
-            <span class="text-[#16864A]">Your Business.</span>
+            {{ heroHeadlineParts()[0] }}
+            <span class="italic font-semibold text-[#1E5E2F]">{{ heroHeadlineParts()[1] }}</span>
+            {{ heroHeadlineParts()[2] }}
           </h1>
 
-          <p data-gsap="hero-item" class="mt-5 max-w-2xl text-base leading-relaxed text-[#29526D] sm:text-lg">
-            A clear, practical three-stage supply workflow connecting Sri Lankan coconut husk
-            collection with commercial raw-material buyers.
+          <p data-gsap="hero-item" class="mt-5 max-w-2xl text-[15px] leading-relaxed text-[#4A554B] sm:text-base">
+            {{ siteImages()['process-cta-banner'].subtitle }}
           </p>
         </div>
       </div>
     </section>
 
     <!-- Full-Width Alternating Process Stages -->
-    <div class="w-full">
+    <div class="w-full bg-[#FAF9F5]">
       @for (stage of liveSteps(); track stage.stepNumber; let i = $index) {
         <section
-          class="w-full py-20 lg:py-28"
-          [class]="i % 2 === 1 ? 'sky-band-gradient' : 'bg-white'"
+          class="w-full py-16 lg:py-24"
+          [class]="i % 2 === 1 ? 'bg-[#F1F4EC]' : 'bg-[#FAF9F5]'"
         >
           <div class="mx-auto max-w-7xl px-6 lg:px-10">
-            <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
+            <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
               <div data-gsap="reveal" class="lg:col-span-6" [class.lg:order-2]="i % 2 === 1">
-                <div class="flex items-baseline gap-4">
+                <div class="flex items-center gap-3">
                   <span
-                    class="font-[var(--font-display)] text-6xl font-extrabold leading-none tracking-[-0.03em] text-[#BEE6F4] tabular-nums sm:text-7xl"
+                    class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#E1EAD8] font-[var(--font-display)] text-base font-bold text-[#1E5E2F] tabular-nums"
                   >
                     {{ stage.stepNumber }}
                   </span>
-                  <span class="h-px flex-1 bg-[#16864A]/25" aria-hidden="true"></span>
+                  <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F] uppercase">
+                    {{ stage.kicker }}
+                  </span>
+                  <span class="h-px flex-1 bg-[#1A241B]/12" aria-hidden="true"></span>
                 </div>
 
-                <h2 class="mt-5 text-3xl font-extrabold tracking-[-0.025em] text-[#102C3F] sm:text-4xl">
+                <h2
+                  class="mt-5 font-[var(--font-display)] text-3xl font-bold tracking-[-0.02em] text-[#1A241B] sm:text-4xl"
+                >
                   {{ stage.title }}
                 </h2>
 
-                <p class="mt-4 text-base font-medium leading-relaxed text-[#102C3F] sm:text-lg">
-                  {{ stage.summary }}
+                <p class="mt-4 text-[15px] leading-relaxed text-[#4A554B] sm:text-base">
+                  {{ stage.description }}
                 </p>
 
-                <p class="mt-4 text-base leading-relaxed text-[#29526D]">
-                  {{ stage.detail }}
-                </p>
-
-                <ul class="mt-7 space-y-3 border-t border-[#102C3F]/10 pt-6 text-[15px] text-[#29526D]">
+                <ul class="mt-6 space-y-2.5 border-t border-[#1A241B]/10 pt-6 text-sm font-medium text-[#1A241B]">
                   @for (point of stage.highlights; track point) {
-                    <li class="flex items-start gap-3">
+                    <li class="flex items-start gap-2.5">
                       <mat-icon
-                        class="mt-0.5 !h-[18px] !w-[18px] !text-[18px] !text-[#16864A] shrink-0"
+                        class="mt-0.5 !h-[18px] !w-[18px] !text-[18px] !text-[#1E5E2F] shrink-0"
                         aria-hidden="true"
                       >
-                        check
+                        check_circle
                       </mat-icon>
                       <span>{{ point }}</span>
                     </li>
@@ -98,14 +99,15 @@ import {GsapMotion} from '../services/gsap-motion';
               </div>
 
               <div data-gsap="photo" class="lg:col-span-6" [class.lg:order-1]="i % 2 === 1">
-                <app-organic-photo
-                  [src]="stage.image"
-                  [alt]="stage.imageAlt"
-                  [objectPosition]="stage.imageObjectPosition ?? 'center center'"
-                  containerClass="organic-shape-process aspect-[16/10] w-full"
-                  imageClass="hover:scale-[1.03]"
-                  [eager]="i === 0"
-                />
+                <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
+                  <img
+                    [src]="stage.image"
+                    [alt]="stage.imageAlt"
+                    referrerpolicy="no-referrer"
+                    [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+                    class="aspect-[16/10] w-full object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -116,66 +118,80 @@ import {GsapMotion} from '../services/gsap-motion';
     <!-- Quotation Workflow Expectations Band -->
     <section
       aria-labelledby="quotation-flow-heading"
-      class="sustainability-band-gradient w-full py-20 lg:py-24"
+      class="w-full bg-[#FAF9F5] py-14 lg:py-20"
     >
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="max-w-2xl">
-          <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
-            Quotation Process
-          </span>
-          <h2
-            id="quotation-flow-heading"
-            class="mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102C3F] sm:text-4xl"
+        <div class="rounded-3xl bg-[#F1F4EC] p-8 sm:p-10 lg:p-14">
+          <div data-gsap="reveal" class="max-w-2xl">
+            <div class="flex items-center gap-2.5">
+              <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
+              <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F]">
+                Quotation Process
+              </span>
+            </div>
+            <h2
+              id="quotation-flow-heading"
+              class="mt-3 font-[var(--font-display)] text-3xl font-bold tracking-[-0.02em] text-[#1A241B] sm:text-4xl"
+            >
+              How Commercial Orders Move Forward
+            </h2>
+          </div>
+
+          <ol
+            data-gsap="stagger-group"
+            class="mt-10 grid grid-cols-1 gap-8 border-t border-[#1A241B]/10 pt-9 md:grid-cols-3 md:gap-10"
           >
-            How Commercial Orders Move Forward.
-          </h2>
-        </div>
+            <li data-gsap="stagger-item" class="rounded-2xl bg-white p-6">
+              <span class="font-[var(--font-display)] text-sm font-bold text-[#1E5E2F] tabular-nums">
+                Step 01
+              </span>
+              <h3 class="mt-2 font-[var(--font-display)] text-lg font-bold text-[#1A241B]">
+                Share Your Material Requirements
+              </h3>
+              <p class="mt-2 text-sm leading-relaxed text-[#4A554B]">
+                Let us know whether you need coconut husks, coconut coir fibre, or coconut husk
+                chips, along with your approximate quantities and timing.
+              </p>
+            </li>
 
-        <ol
-          class="mt-12 grid grid-cols-1 gap-10 border-t border-[#102C3F]/10 pt-10 md:grid-cols-3 md:gap-12"
-        >
-          <li>
-            <span class="font-[var(--font-display)] text-sm font-bold text-[#16864A] tabular-nums">
-              Step 01
-            </span>
-            <h3 class="mt-2 text-lg font-bold text-[#102C3F]">Share Your Material Requirements</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-[#29526D]">
-              Let us know whether you need coconut husks, coconut coir fibre, or coconut husk chips,
-              along with your approximate quantities and timing.
-            </p>
-          </li>
+            <li data-gsap="stagger-item" class="rounded-2xl bg-white p-6">
+              <span class="font-[var(--font-display)] text-sm font-bold text-[#1E5E2F] tabular-nums">
+                Step 02
+              </span>
+              <h3 class="mt-2 font-[var(--font-display)] text-lg font-bold text-[#1A241B]">
+                Availability & Quotation Review
+              </h3>
+              <p class="mt-2 text-sm leading-relaxed text-[#4A554B]">
+                Our team confirms current collection capacity and seasonal availability, then
+                prepares a clear quotation with pricing and supply details.
+              </p>
+            </li>
 
-          <li>
-            <span class="font-[var(--font-display)] text-sm font-bold text-[#16864A] tabular-nums">
-              Step 02
-            </span>
-            <h3 class="mt-2 text-lg font-bold text-[#102C3F]">Availability & Quotation Review</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-[#29526D]">
-              Our team confirms current collection capacity and seasonal availability, then prepares
-              a clear quotation with pricing and supply details.
-            </p>
-          </li>
+            <li data-gsap="stagger-item" class="rounded-2xl bg-white p-6">
+              <span class="font-[var(--font-display)] text-sm font-bold text-[#1E5E2F] tabular-nums">
+                Step 03
+              </span>
+              <h3 class="mt-2 font-[var(--font-display)] text-lg font-bold text-[#1A241B]">
+                Preparation & Coordinated Supply
+              </h3>
+              <p class="mt-2 text-sm leading-relaxed text-[#4A554B]">
+                Once terms are confirmed, materials are sorted, prepared, and arranged according to
+                the agreed delivery schedule.
+              </p>
+            </li>
+          </ol>
 
-          <li>
-            <span class="font-[var(--font-display)] text-sm font-bold text-[#16864A] tabular-nums">
-              Step 03
-            </span>
-            <h3 class="mt-2 text-lg font-bold text-[#102C3F]">Preparation & Coordinated Supply</h3>
-            <p class="mt-2 text-[15px] leading-relaxed text-[#29526D]">
-              Once terms are confirmed, materials are sorted, prepared, and arranged according to
-              the agreed delivery schedule.
-            </p>
-          </li>
-        </ol>
-
-        <div class="mt-10">
-          <a
-            routerLink="/contact"
-            class="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#16864A] px-7 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#116D3B] whitespace-nowrap"
-          >
-            <span>Start a Quotation Request</span>
-            <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
-          </a>
+          <div data-gsap="reveal" class="mt-9">
+            <a
+              routerLink="/contact"
+              class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1E5E2F] px-7 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#154922] whitespace-nowrap"
+            >
+              <span>{{ siteImages()['process-cta-banner'].ctaLabel }}</span>
+              <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
+                arrow_forward
+              </mat-icon>
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -183,6 +199,10 @@ import {GsapMotion} from '../services/gsap-motion';
     <app-contact-cta-banner
       [backgroundImage]="siteImages()['process-cta-banner'].imageUrl"
       [backgroundAlt]="siteImages()['process-cta-banner'].imageAlt"
+      [title]="bottomBannerParts()[0]"
+      [kicker]="''"
+      [subtitle]="bottomBannerParts()[1]"
+      [ctaLabel]="siteImages()['process-cta-banner'].ctaLabel"
     />
   `,
 })
@@ -194,13 +214,34 @@ export class ProcessPage {
 
   protected readonly siteImages = this.firebase.liveSiteImages;
 
+  protected readonly heroHeadlineParts = computed(() =>
+    splitPipeParts(this.siteImages()['process-cta-banner'].title, [
+      'From Local Harvest to',
+      'Commercial',
+      'Supply',
+    ]),
+  );
+
+  protected readonly bottomBannerParts = computed(() =>
+    splitPipeParts(this.siteImages()['process-cta-banner'].badgeText, [
+      'Ready to Discuss Your Material Requirements?',
+      'Contact us with your target product, volume, and schedule for a clear commercial quotation.',
+    ]),
+  );
+
   protected readonly liveSteps = computed(() => {
     const imgs = this.siteImages();
     const slotIds = ['process-stage-01', 'process-stage-02', 'process-stage-03'] as const;
     return PROCESS_STEPS.map((stage, index) => {
       const slot = imgs[slotIds[index]];
       return {
-        ...stage,
+        stepNumber: stage.stepNumber,
+        kicker: slot?.kicker || `Stage ${stage.stepNumber}`,
+        title: slot?.title || stage.title,
+        description: slot?.subtitle || `${stage.summary} ${stage.detail}`,
+        highlights: slot?.badgeText
+          ? splitPipeList(slot.badgeText, stage.highlights)
+          : stage.highlights,
         image: slot?.imageUrl || stage.image,
         imageAlt: slot?.imageAlt || stage.imageAlt,
       };

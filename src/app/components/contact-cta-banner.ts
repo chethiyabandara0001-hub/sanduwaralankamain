@@ -1,8 +1,9 @@
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, input} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
-import {BUSINESS_INFO, SITE_IMAGES} from '../data/catalog';
-import {buildWhatsAppUrl} from '../utils/inquiry';
+import {SITE_IMAGES} from '../data/catalog';
+import {FirebaseClient} from '../services/firebase';
+import {splitPipeParts} from '../utils/admin';
 
 @Component({
   selector: 'app-contact-cta-banner',
@@ -11,64 +12,112 @@ import {buildWhatsAppUrl} from '../utils/inquiry';
   template: `
     <section
       aria-labelledby="contact-cta-heading"
-      class="relative w-full overflow-hidden bg-[#102C3F]"
+      class="relative w-full overflow-hidden bg-[#122618]"
     >
-      <img
-        [src]="backgroundImage()"
-        [alt]="backgroundAlt()"
-        referrerpolicy="no-referrer"
-        class="absolute inset-0 h-full w-full object-cover object-center"
-      />
-      <div
-        class="absolute inset-0 bg-gradient-to-r from-[#0B2333]/92 via-[#0F2F42]/72 to-[#16864A]/22"
-        aria-hidden="true"
-      ></div>
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+        <!-- Left 8-Column Dark Forest & Plantation Backdrop with Serif CTA -->
+        <div class="relative flex items-center overflow-hidden px-6 py-16 sm:px-10 lg:col-span-8 lg:px-16 lg:py-20 xl:px-24">
+          <img
+            data-gsap="parallax-img"
+            [src]="backgroundImage()"
+            [alt]="backgroundAlt()"
+            referrerpolicy="no-referrer"
+            class="absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <div
+            class="absolute inset-0 bg-gradient-to-r from-[#0F2618]/74 via-[#143320]/54 to-[#193D27]/28"
+            aria-hidden="true"
+          ></div>
 
-      <div class="relative mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
-        <div class="max-w-2xl">
-          <h2
-            id="contact-cta-heading"
-            class="text-3xl font-bold leading-tight tracking-[-0.02em] !text-white sm:text-4xl lg:text-[2.65rem]"
-          >
-            Looking for a Dependable Coconut Raw-Material Supplier?
-          </h2>
-          <p class="mt-5 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">
-            Tell us what you need. We’ll help you understand product availability, quantities, and
-            pricing.
-          </p>
-
-          <div class="mt-9 flex flex-wrap items-center gap-4">
-            <a
-              routerLink="/contact"
-              class="inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#16864A] px-7 py-3 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-[#116D3B] whitespace-nowrap"
+          <div data-gsap="reveal" class="relative z-10 max-w-2xl">
+            <h2
+              id="contact-cta-heading"
+              class="font-[var(--font-display)] text-3xl font-bold leading-tight tracking-[-0.015em] !text-white sm:text-4xl lg:text-[2.6rem]"
             >
-              <span>Contact Our Team</span>
-              <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !leading-[18px]" aria-hidden="true">arrow_forward</mat-icon>
-            </a>
+              {{ headlineParts()[0] }}
+              @if (resolvedKicker()) {
+                <span class="font-semibold italic text-[#76C84D]">{{ resolvedKicker() }}</span>
+              }
+              {{ headlineParts()[1] }}
+            </h2>
+            <p class="mt-3 max-w-xl text-base leading-relaxed text-white/95 sm:text-[17px]">
+              {{ resolvedSubtitle() }}
+            </p>
 
-            <a
-              [href]="whatsAppHref"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex min-h-[48px] items-center gap-2.5 rounded-full border border-white/75 bg-[#102C3F]/35 px-7 py-3 text-[15px] font-semibold text-white backdrop-blur-sm transition-colors duration-200 hover:bg-white hover:text-[#102C3F] whitespace-nowrap"
-            >
-              <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !leading-[18px]" aria-hidden="true">chat</mat-icon>
-              <span>Chat on WhatsApp</span>
-            </a>
+            <div class="mt-7 flex flex-wrap items-center gap-4">
+              <a
+                routerLink="/contact"
+                class="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-white px-7 py-2.5 text-sm font-bold text-[#1A241B] shadow-sm transition-colors duration-200 hover:bg-[#F1F4EC] whitespace-nowrap"
+              >
+                <span>{{ resolvedCtaLabel() }}</span>
+                <mat-icon class="!h-[17px] !w-[17px] !text-[17px] !leading-[17px]" aria-hidden="true">
+                  arrow_forward
+                </mat-icon>
+              </a>
+            </div>
           </div>
+        </div>
+
+        <!-- Right 4-Column Botanical / Coconut Resource Detail Frame (100% Flush, Bright & Unobstructed) -->
+        <div
+          class="relative hidden min-h-[260px] overflow-hidden border-l border-white/30 lg:col-span-4 lg:block"
+        >
+          <img
+            [src]="accentImage()"
+            [alt]="accentAlt()"
+            referrerpolicy="no-referrer"
+            class="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-105"
+          />
         </div>
       </div>
     </section>
   `,
 })
 export class ContactCtaBanner {
+  private readonly firebase = inject(FirebaseClient);
+
   readonly backgroundImage = input<string>(SITE_IMAGES.plantationLandscape);
   readonly backgroundAlt = input<string>(
     'Sri Lankan coconut husks and natural agricultural landscape',
   );
+  readonly title = input<string>('');
+  readonly kicker = input<string>('');
+  readonly subtitle = input<string>('');
+  readonly ctaLabel = input<string>('');
 
-  protected readonly whatsAppHref = buildWhatsAppUrl(
-    BUSINESS_INFO.phoneE164,
-    'Hello Sanduwara Lanka, I would like to request availability and pricing for coconut raw materials.',
+  protected readonly defaultBannerSlot = computed(
+    () => this.firebase.liveSiteImages()['home-cta-banner'],
+  );
+
+  protected readonly accentSlot = computed(
+    () => this.firebase.liveSiteImages()['home-cta-accent'],
+  );
+
+  protected readonly resolvedTitle = computed(
+    () => this.title().trim() || this.defaultBannerSlot().title,
+  );
+
+  protected readonly resolvedKicker = computed(
+    () => this.kicker().trim() || this.defaultBannerSlot().kicker,
+  );
+
+  protected readonly resolvedSubtitle = computed(
+    () => this.subtitle().trim() || this.defaultBannerSlot().subtitle,
+  );
+
+  protected readonly resolvedCtaLabel = computed(
+    () => this.ctaLabel().trim() || this.defaultBannerSlot().ctaLabel,
+  );
+
+  protected readonly headlineParts = computed(() =>
+    splitPipeParts(this.resolvedTitle(), ['Let’s Build Something', 'Together']),
+  );
+
+  protected readonly accentImage = computed(
+    () => this.accentSlot()?.imageUrl || this.backgroundImage(),
+  );
+
+  protected readonly accentAlt = computed(
+    () => this.accentSlot()?.imageAlt || this.backgroundAlt(),
   );
 }

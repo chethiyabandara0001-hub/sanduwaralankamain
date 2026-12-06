@@ -113,8 +113,8 @@ test('buildWhatsAppUrl and formatInquiryWhatsAppMessage encode pre-filled inquir
   assert.match(summary, /SL-260814-090532/);
   assert.match(summary, /Coconut Husk Chips/);
 
-  const waUrl = buildWhatsAppUrl('+94 70 309 0130', summary);
-  assert.ok(waUrl.startsWith('https://wa.me/94703090130?text='));
+  const waUrl = buildWhatsAppUrl('+94 77 355 5007', summary);
+  assert.ok(waUrl.startsWith('https://wa.me/94773555007?text='));
   assert.ok(waUrl.includes(encodeURIComponent('SL-260814-090532')));
 
   const mailUrl = buildMailtoUrl({
@@ -130,7 +130,7 @@ test('buildWhatsAppUrl and formatInquiryWhatsAppMessage encode pre-filled inquir
     quantityNotes: '',
     message: 'Interested in whole coconut husks for processing.',
   });
-  assert.ok(mailUrl.startsWith('mailto:merlinfiverr0@gmail.com?subject='));
+  assert.ok(mailUrl.startsWith('mailto:cnishamal@gmail.com?subject='));
   assert.equal(
     formatMaterialLabels(['coconut-husks', 'coconut-coir-fibre']),
     'Coconut Husks, Coconut Coir Fibre',

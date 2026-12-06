@@ -26,180 +26,242 @@ import {
   SubmittedQuotation,
   validateQuotationInquiry,
 } from '../utils/inquiry';
-import {OrganicPhoto} from '../components/organic-photo';
+import {splitPipeParts} from '../utils/admin';
 import {FirebaseClient} from '../services/firebase';
 import {GsapMotion} from '../services/gsap-motion';
 
 @Component({
   selector: 'app-contact-page',
-  imports: [ReactiveFormsModule, RouterLink, MatIconModule, OrganicPhoto],
+  imports: [ReactiveFormsModule, RouterLink, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Full-Width Asymmetric Contact & Quotation Section -->
     <section
       aria-labelledby="contact-page-heading"
-      class="hero-atmosphere w-full py-16 lg:py-24"
+      class="w-full bg-[#FAF9F5] py-14 lg:py-22"
     >
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="grid grid-cols-1 items-start gap-14 lg:grid-cols-12 lg:gap-16">
+        <div class="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-14">
           <!-- Left Column: Direct Business Communication & Visual -->
           <div class="lg:col-span-5">
-            <div data-gsap="hero-item" class="flex items-center gap-3">
-              <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
-                Contact & Quotations
+            <div data-gsap="hero-item" class="flex items-center gap-2.5">
+              <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
+              <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F]">
+                {{ siteImages()['contact-sidebar-photo'].kicker }}
               </span>
-              <span class="h-px w-12 bg-[#16864A]/45" aria-hidden="true"></span>
             </div>
 
             <h1
               id="contact-page-heading"
               data-gsap="hero-item"
-              class="mt-4 text-[clamp(2.1rem,3.6vw,3.1rem)] font-extrabold leading-[1.1] tracking-[-0.025em] text-[#102C3F]"
+              class="mt-4 font-[var(--font-display)] text-[clamp(2.1rem,3.6vw,3.2rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#1A241B]"
             >
-              Request a Quotation or
-              <span class="text-[#16864A]">Speak With Our Team.</span>
+              {{ contactHeadlineParts()[0] }}
+              <span class="italic font-semibold text-[#1E5E2F]">{{ contactHeadlineParts()[1] }}</span>
+              {{ contactHeadlineParts()[2] }}
             </h1>
 
-            <p data-gsap="hero-item" class="mt-5 text-base leading-relaxed text-[#29526D]">
-              Tell us which coconut raw materials your business needs. Every inquiry is stored
-              securely for our supply team to review availability, quantities, pricing, and
-              delivery arrangements.
+            <p data-gsap="hero-item" class="mt-4 text-[15px] leading-relaxed text-[#4A554B]">
+              {{ siteImages()['contact-sidebar-photo'].subtitle }}
             </p>
 
-            <!-- Direct Contact Details -->
-            <div data-gsap="hero-item" class="mt-10 space-y-5 border-y border-[#102C3F]/10 py-8">
-              <div>
-                <p class="text-xs font-bold tracking-[0.1em] text-[#4A687C] uppercase">Email</p>
-                <a
-                  [href]="'mailto:' + business.email"
-                  class="mt-1 inline-flex items-center gap-2.5 text-base font-semibold text-[#102C3F] transition-colors hover:text-[#16864A]"
+            <!-- Direct Contact Details in Sage-Cream Container -->
+            <div data-gsap="hero-item" class="mt-8 space-y-5 rounded-3xl bg-[#F1F4EC] p-6 sm:p-7">
+              <div class="flex items-start gap-3.5">
+                <span
+                  class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E1EAD8] text-[#1E5E2F]"
                 >
-                  <mat-icon class="!h-5 !w-5 !text-[20px] !text-[#16864A]" aria-hidden="true">mail_outline</mat-icon>
-                  <span class="break-all">{{ business.email }}</span>
-                </a>
+                  <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">
+                    mail_outline
+                  </mat-icon>
+                </span>
+                <div>
+                  <p class="text-xs font-bold text-[#4A554B]">Email</p>
+                  <a
+                    [href]="'mailto:' + business.email"
+                    class="mt-0.5 inline-block text-sm font-bold text-[#1A241B] transition-colors hover:text-[#1E5E2F] break-all"
+                  >
+                    {{ business.email }}
+                  </a>
+                </div>
               </div>
 
-              <div>
-                <p class="text-xs font-bold tracking-[0.1em] text-[#4A687C] uppercase">
-                  Phone & WhatsApp
-                </p>
-                <a
-                  [href]="'tel:' + business.phoneE164"
-                  class="mt-1 inline-flex items-center gap-2.5 text-base font-semibold text-[#102C3F] tabular-nums transition-colors hover:text-[#16864A]"
+              <div class="flex items-start gap-3.5">
+                <span
+                  class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E1EAD8] text-[#1E5E2F]"
                 >
-                  <mat-icon class="!h-5 !w-5 !text-[20px] !text-[#16864A]" aria-hidden="true">call</mat-icon>
-                  <span>{{ business.phoneDisplay }}</span>
-                </a>
+                  <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">
+                    call
+                  </mat-icon>
+                </span>
+                <div>
+                  <p class="text-xs font-bold text-[#4A554B]">Contact</p>
+                  <a
+                    [href]="'tel:+' + business.phoneE164"
+                    class="mt-0.5 inline-block text-sm font-bold text-[#1A241B] tabular-nums transition-colors hover:text-[#1E5E2F]"
+                  >
+                    {{ business.phoneDisplay }}
+                  </a>
+                </div>
               </div>
 
-              <div class="pt-2">
+              <div class="flex items-start gap-3.5">
+                <span
+                  class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E1EAD8] text-[#1E5E2F]"
+                >
+                  <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">
+                    chat
+                  </mat-icon>
+                </span>
+                <div>
+                  <p class="text-xs font-bold text-[#4A554B]">WhatsApp</p>
+                  <a
+                    [href]="directWhatsAppHref"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-0.5 inline-block text-sm font-bold text-[#1A241B] tabular-nums transition-colors hover:text-[#1E5E2F]"
+                  >
+                    {{ business.whatsappDisplay }}
+                  </a>
+                </div>
+              </div>
+
+              <div class="pt-1">
                 <a
                   [href]="directWhatsAppHref"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex min-h-[46px] items-center gap-2.5 rounded-full bg-[#16864A] px-6 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#116D3B] whitespace-nowrap"
+                  class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1E5E2F] px-6 py-2.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#154922] whitespace-nowrap"
                 >
-                  <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">chat</mat-icon>
+                  <mat-icon class="!h-[16px] !w-[16px] !text-[16px]" aria-hidden="true">chat</mat-icon>
                   <span>Chat Directly on WhatsApp</span>
                 </a>
               </div>
             </div>
 
-            <div data-gsap="hero-media" class="mt-10 hidden lg:block">
-              <app-organic-photo
-                [src]="siteImages()['contact-sidebar-photo'].imageUrl"
-                [alt]="siteImages()['contact-sidebar-photo'].imageAlt"
-                containerClass="organic-shape-husks aspect-[16/10] w-full"
-                [eager]="true"
-              />
+            <div data-gsap="hero-media" class="relative mt-7 hidden pb-4 lg:block">
+              <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-xs">
+                <img
+                  [src]="siteImages()['contact-sidebar-photo'].imageUrl"
+                  [alt]="siteImages()['contact-sidebar-photo'].imageAlt"
+                  referrerpolicy="no-referrer"
+                  class="aspect-[16/10] w-full object-cover object-center"
+                />
+              </div>
+
+              <div
+                data-gsap="badge"
+                class="absolute right-4 -bottom-1 flex items-center gap-3 rounded-2xl border border-[#1A241B]/8 bg-white px-4 py-3 shadow-md"
+              >
+                <span
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F1F4EC] text-[#1E5E2F]"
+                >
+                  <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">
+                    location_on
+                  </mat-icon>
+                </span>
+                <div>
+                  <p class="font-[var(--font-display)] text-sm font-bold text-[#1A241B]">
+                    {{ contactBadgeParts()[0] }}
+                  </p>
+                  <p class="text-[11px] font-semibold text-[#1E5E2F]">
+                    {{ contactBadgeParts()[1] }}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- Right Column: Open Editorial Quotation Form -->
-          <div class="lg:col-span-7 lg:border-l lg:border-[#102C3F]/10 lg:pl-14">
+          <!-- Right Column: Editorial Quotation Form Card -->
+          <div
+            data-gsap="hero-item"
+            class="rounded-3xl border border-[#1A241B]/8 bg-white p-6 shadow-xs sm:p-8 lg:col-span-7 lg:p-10"
+          >
             @if (submittedQuotation(); as summary) {
               <!-- Confirmed Submission State -->
-              <div role="status" aria-live="polite" class="py-4">
-                <div class="inline-flex items-center gap-2.5 text-[#16864A]">
-                  <mat-icon class="!h-7 !w-7 !text-[28px] !text-[#16864A]" aria-hidden="true">check_circle</mat-icon>
-                  <span class="text-sm font-bold tracking-[0.08em] uppercase">
+              <div role="status" aria-live="polite" class="py-2">
+                <div class="inline-flex items-center gap-2.5 text-[#1E5E2F]">
+                  <mat-icon class="!h-6 !w-6 !text-[24px] !text-[#1E5E2F]" aria-hidden="true">
+                    check_circle
+                  </mat-icon>
+                  <span class="text-xs font-bold tracking-[0.06em] uppercase">
                     Quotation Request Saved
                   </span>
                 </div>
 
-                <h2 class="mt-4 text-3xl font-extrabold tracking-[-0.02em] text-[#102C3F]">
+                <h2 class="mt-3 font-[var(--font-display)] text-3xl font-bold tracking-[-0.02em] text-[#1A241B]">
                   Thank you, {{ summary.fullName }}.
                 </h2>
 
-                <p class="mt-3 text-base leading-relaxed text-[#29526D]">
+                <p class="mt-3 text-sm leading-relaxed text-[#4A554B] sm:text-[15px]">
                   Your inquiry has been saved to Sanduwara Lanka under reference
-                  <strong class="font-bold text-[#102C3F] tabular-nums">{{ summary.reference }}</strong>.
+                  <strong class="font-bold text-[#1A241B] tabular-nums">{{ summary.reference }}</strong>.
                   You can also reach our team directly right away via WhatsApp or email with your
                   formatted summary below.
                 </p>
 
                 <dl
-                  class="mt-8 grid grid-cols-1 gap-5 border-y border-[#102C3F]/10 py-6 text-sm sm:grid-cols-2"
+                  class="mt-7 grid grid-cols-1 gap-5 border-y border-[#1A241B]/10 py-6 text-sm sm:grid-cols-2"
                 >
                   <div>
-                    <dt class="font-semibold text-[#4A687C]">Selected Materials</dt>
-                    <dd class="mt-1 text-base font-semibold text-[#102C3F]">
+                    <dt class="text-xs font-semibold text-[#4A554B]">Selected Materials</dt>
+                    <dd class="mt-1 font-bold text-[#1A241B]">
                       {{ formattedSubmittedMaterials() }}
                     </dd>
                   </div>
                   <div>
-                    <dt class="font-semibold text-[#4A687C]">Reference Number</dt>
-                    <dd class="mt-1 font-mono text-base font-semibold text-[#102C3F] tabular-nums">
+                    <dt class="text-xs font-semibold text-[#4A554B]">Reference Number</dt>
+                    <dd class="mt-1 font-mono font-bold text-[#1A241B] tabular-nums">
                       {{ summary.reference }}
                     </dd>
                   </div>
                   <div>
-                    <dt class="font-semibold text-[#4A687C]">Contact Email</dt>
-                    <dd class="mt-1 text-base text-[#102C3F]">{{ summary.email }}</dd>
+                    <dt class="text-xs font-semibold text-[#4A554B]">Contact Email</dt>
+                    <dd class="mt-1 text-[#1A241B]">{{ summary.email }}</dd>
                   </div>
                   <div>
-                    <dt class="font-semibold text-[#4A687C]">Phone / WhatsApp</dt>
-                    <dd class="mt-1 text-base text-[#102C3F] tabular-nums">{{ summary.phone }}</dd>
+                    <dt class="text-xs font-semibold text-[#4A554B]">Phone / WhatsApp</dt>
+                    <dd class="mt-1 text-[#1A241B] tabular-nums">{{ summary.phone }}</dd>
                   </div>
                   @if (summary.companyName) {
                     <div>
-                      <dt class="font-semibold text-[#4A687C]">Business Name</dt>
-                      <dd class="mt-1 text-base text-[#102C3F]">{{ summary.companyName }}</dd>
+                      <dt class="text-xs font-semibold text-[#4A554B]">Business Name</dt>
+                      <dd class="mt-1 text-[#1A241B]">{{ summary.companyName }}</dd>
                     </div>
                   }
                   @if (summary.quantityNotes) {
                     <div>
-                      <dt class="font-semibold text-[#4A687C]">Estimated Quantity / Timing</dt>
-                      <dd class="mt-1 text-base text-[#102C3F]">{{ summary.quantityNotes }}</dd>
+                      <dt class="text-xs font-semibold text-[#4A554B]">Estimated Quantity / Timing</dt>
+                      <dd class="mt-1 text-[#1A241B]">{{ summary.quantityNotes }}</dd>
                     </div>
                   }
                 </dl>
 
-                <div class="mt-8 flex flex-wrap items-center gap-4">
+                <div class="mt-7 flex flex-wrap items-center gap-3.5">
                   <a
                     [href]="submittedWhatsAppUrl()"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#16864A] px-7 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#116D3B] whitespace-nowrap"
+                    class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1E5E2F] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#154922] whitespace-nowrap"
                   >
-                    <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">chat</mat-icon>
+                    <mat-icon class="!h-[16px] !w-[16px] !text-[16px]" aria-hidden="true">chat</mat-icon>
                     <span>Send Inquiry on WhatsApp</span>
                   </a>
 
                   <a
                     [href]="submittedMailtoUrl()"
-                    class="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[#102C3F]/25 bg-white px-6 py-3 text-[15px] font-semibold text-[#102C3F] transition-colors hover:border-[#16864A] hover:text-[#16864A] whitespace-nowrap"
+                    class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1A241B]/20 bg-white px-5 py-2.5 text-xs font-bold text-[#1A241B] transition-colors hover:border-[#1E5E2F] hover:text-[#1E5E2F] whitespace-nowrap"
                   >
-                    <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">mail_outline</mat-icon>
+                    <mat-icon class="!h-[16px] !w-[16px] !text-[16px]" aria-hidden="true">mail_outline</mat-icon>
                     <span>Open in Email</span>
                   </a>
                 </div>
 
-                <div class="mt-8 flex flex-wrap items-center gap-6">
+                <div class="mt-7 flex flex-wrap items-center gap-6">
                   <button
                     type="button"
                     (click)="resetForm()"
-                    class="inline-flex min-h-[42px] items-center gap-2 text-sm font-semibold text-[#29526D] underline underline-offset-4 transition-colors hover:text-[#102C3F]"
+                    class="inline-flex min-h-[40px] items-center gap-2 text-xs font-bold text-[#4A554B] underline underline-offset-4 transition-colors hover:text-[#1A241B]"
                   >
                     <span>Submit another quotation inquiry</span>
                   </button>
@@ -207,7 +269,7 @@ import {GsapMotion} from '../services/gsap-motion';
                   @if (firebase.user()) {
                     <a
                       routerLink="/inquiries"
-                      class="inline-flex min-h-[42px] items-center gap-1.5 text-sm font-semibold text-[#16864A] underline underline-offset-4 transition-colors hover:text-[#116D3B]"
+                      class="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-[#1E5E2F] underline underline-offset-4 transition-colors hover:text-[#154922]"
                     >
                       <span>View inquiry status in portal</span>
                     </a>
@@ -221,27 +283,27 @@ import {GsapMotion} from '../services/gsap-motion';
                 (ngSubmit)="onSubmit()"
                 novalidate
                 aria-label="Quotation inquiry form"
-                class="space-y-8"
+                class="space-y-6"
               >
-                <div class="flex flex-wrap items-baseline justify-between gap-4">
+                <div class="flex flex-wrap items-baseline justify-between gap-4 border-b border-[#1A241B]/8 pb-4">
                   <div>
-                    <h2 class="text-2xl font-bold tracking-[-0.02em] text-[#102C3F]">
+                    <h2 class="font-[var(--font-display)] text-2xl font-bold text-[#1A241B]">
                       Quotation Inquiry Form
                     </h2>
-                    <p class="mt-1.5 text-sm text-[#4A687C]">
-                      Fields marked with <span class="font-semibold text-[#16864A]">*</span> are required.
+                    <p class="mt-1 text-xs text-[#4A554B]">
+                      Fields marked with <span class="font-bold text-[#1E5E2F]">*</span> are required.
                     </p>
                   </div>
 
                   @if (firebase.user(); as currentUser) {
-                    <p class="text-xs font-medium text-[#29526D]">
-                      Signed in as <span class="font-semibold text-[#102C3F]">{{ currentUser.email }}</span>
+                    <p class="text-xs font-medium text-[#4A554B]">
+                      Signed in as <span class="font-bold text-[#1A241B]">{{ currentUser.email }}</span>
                     </p>
                   } @else {
                     <button
                       type="button"
                       (click)="signInToTrack()"
-                      class="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#16864A] underline underline-offset-4 transition-colors hover:text-[#116D3B]"
+                      class="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-[#1E5E2F] underline underline-offset-4 transition-colors hover:text-[#154922]"
                     >
                       <span>Sign in with Google to track inquiries</span>
                     </button>
@@ -251,9 +313,11 @@ import {GsapMotion} from '../services/gsap-motion';
                 @if (hasErrors()) {
                   <div
                     role="alert"
-                    class="flex items-start gap-3 border-y border-red-700/25 bg-red-50/80 px-4 py-3.5 text-sm text-red-900"
+                    class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50/80 px-4 py-3 text-xs font-medium text-red-900"
                   >
-                    <mat-icon class="mt-0.5 !h-5 !w-5 !text-[20px] !text-red-700 shrink-0" aria-hidden="true">error_outline</mat-icon>
+                    <mat-icon class="mt-0.5 !h-4 !w-4 !text-[16px] !text-red-700 shrink-0" aria-hidden="true">
+                      error_outline
+                    </mat-icon>
                     <span>Please review the highlighted fields below before submitting your quotation request.</span>
                   </div>
                 }
@@ -261,36 +325,38 @@ import {GsapMotion} from '../services/gsap-motion';
                 @if (submitError(); as cloudErr) {
                   <div
                     role="alert"
-                    class="flex items-start gap-3 border-y border-red-700/25 bg-red-50/80 px-4 py-3.5 text-sm text-red-900"
+                    class="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50/80 px-4 py-3 text-xs font-medium text-red-900"
                   >
-                    <mat-icon class="mt-0.5 !h-5 !w-5 !text-[20px] !text-red-700 shrink-0" aria-hidden="true">warning_amber</mat-icon>
+                    <mat-icon class="mt-0.5 !h-4 !w-4 !text-[16px] !text-red-700 shrink-0" aria-hidden="true">
+                      warning_amber
+                    </mat-icon>
                     <span>{{ cloudErr }}</span>
                   </div>
                 }
 
                 <!-- Materials Multi-Select -->
                 <fieldset>
-                  <legend class="text-sm font-bold text-[#102C3F]">
-                    Materials of Interest <span class="text-[#16864A]">*</span>
+                  <legend class="text-xs font-bold tracking-[0.04em] text-[#1A241B] uppercase">
+                    Materials of Interest <span class="text-[#1E5E2F]">*</span>
                   </legend>
-                  <p class="mt-1 text-sm text-[#4A687C]">
+                  <p class="mt-1 text-xs text-[#4A554B]">
                     Select one or more coconut raw materials you would like quoted.
                   </p>
 
-                  <div class="mt-4 flex flex-wrap gap-3">
+                  <div class="mt-3.5 flex flex-wrap gap-2.5">
                     @for (item of materials(); track item.slug) {
                       <button
                         type="button"
                         (click)="toggleMaterial(item.slug)"
                         [attr.aria-pressed]="isMaterialSelected(item.slug)"
-                        class="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition-colors duration-200 whitespace-nowrap"
+                        class="inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition-colors duration-200 whitespace-nowrap"
                         [class]="
                           isMaterialSelected(item.slug)
-                            ? 'border-[#16864A] bg-[#16864A] text-white'
-                            : 'border-[#102C3F]/20 bg-white text-[#102C3F] hover:border-[#16864A]'
+                            ? 'border-[#1E5E2F] bg-[#1E5E2F] text-white'
+                            : 'border-[#1A241B]/15 bg-[#FAF9F5] text-[#1A241B] hover:border-[#1E5E2F]'
                         "
                       >
-                        <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">
+                        <mat-icon class="!h-[16px] !w-[16px] !text-[16px]" aria-hidden="true">
                           {{ isMaterialSelected(item.slug) ? 'check' : 'add' }}
                         </mat-icon>
                         <span>{{ item.name }}</span>
@@ -299,7 +365,7 @@ import {GsapMotion} from '../services/gsap-motion';
                   </div>
 
                   @if (validationErrors().materials; as err) {
-                    <p class="mt-2 flex items-center gap-1.5 text-sm font-medium text-red-700">
+                    <p class="mt-2 flex items-center gap-1.5 text-xs font-semibold text-red-700">
                       <mat-icon class="!h-4 !w-4 !text-[16px]" aria-hidden="true">error_outline</mat-icon>
                       <span>{{ err }}</span>
                     </p>
@@ -307,10 +373,10 @@ import {GsapMotion} from '../services/gsap-motion';
                 </fieldset>
 
                 <!-- Name & Business -->
-                <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
-                    <label for="fullName" class="block text-sm font-semibold text-[#102C3F]">
-                      Full Name <span class="text-[#16864A]">*</span>
+                    <label for="fullName" class="block text-xs font-bold text-[#1A241B]">
+                      Full Name <span class="text-[#1E5E2F]">*</span>
                     </label>
                     <input
                       id="fullName"
@@ -320,15 +386,15 @@ import {GsapMotion} from '../services/gsap-motion';
                       autocomplete="name"
                       placeholder="Your full name"
                       [attr.aria-invalid]="validationErrors().fullName ? 'true' : null"
-                      class="mt-2 block w-full border-b border-[#102C3F]/25 bg-transparent px-1 py-3 text-[15px] text-[#102C3F] placeholder:text-[#4A687C]/70 focus:border-[#16864A] focus:outline-none"
+                      class="mt-1.5 block min-h-[42px] w-full rounded-xl border border-[#1A241B]/15 bg-[#FAF9F5] px-3.5 py-2.5 text-sm text-[#1A241B] placeholder:text-[#4A554B]/70 focus:border-[#1E5E2F] focus:bg-white focus:outline-none"
                     />
                     @if (validationErrors().fullName; as err) {
-                      <p class="mt-1.5 text-sm font-medium text-red-700">{{ err }}</p>
+                      <p class="mt-1 text-xs font-semibold text-red-700">{{ err }}</p>
                     }
                   </div>
 
                   <div>
-                    <label for="companyName" class="block text-sm font-semibold text-[#102C3F]">
+                    <label for="companyName" class="block text-xs font-bold text-[#1A241B]">
                       Company / Business Name
                     </label>
                     <input
@@ -338,19 +404,19 @@ import {GsapMotion} from '../services/gsap-motion';
                       [attr.maxlength]="limits.companyNameMax"
                       autocomplete="organization"
                       placeholder="Optional business name"
-                      class="mt-2 block w-full border-b border-[#102C3F]/25 bg-transparent px-1 py-3 text-[15px] text-[#102C3F] placeholder:text-[#4A687C]/70 focus:border-[#16864A] focus:outline-none"
+                      class="mt-1.5 block min-h-[42px] w-full rounded-xl border border-[#1A241B]/15 bg-[#FAF9F5] px-3.5 py-2.5 text-sm text-[#1A241B] placeholder:text-[#4A554B]/70 focus:border-[#1E5E2F] focus:bg-white focus:outline-none"
                     />
                     @if (validationErrors().companyName; as err) {
-                      <p class="mt-1.5 text-sm font-medium text-red-700">{{ err }}</p>
+                      <p class="mt-1 text-xs font-semibold text-red-700">{{ err }}</p>
                     }
                   </div>
                 </div>
 
                 <!-- Email & Phone -->
-                <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
-                    <label for="email" class="block text-sm font-semibold text-[#102C3F]">
-                      Email Address <span class="text-[#16864A]">*</span>
+                    <label for="email" class="block text-xs font-bold text-[#1A241B]">
+                      Email Address <span class="text-[#1E5E2F]">*</span>
                     </label>
                     <input
                       id="email"
@@ -360,16 +426,16 @@ import {GsapMotion} from '../services/gsap-motion';
                       autocomplete="email"
                       placeholder="name@company.com"
                       [attr.aria-invalid]="validationErrors().email ? 'true' : null"
-                      class="mt-2 block w-full border-b border-[#102C3F]/25 bg-transparent px-1 py-3 text-[15px] text-[#102C3F] placeholder:text-[#4A687C]/70 focus:border-[#16864A] focus:outline-none"
+                      class="mt-1.5 block min-h-[42px] w-full rounded-xl border border-[#1A241B]/15 bg-[#FAF9F5] px-3.5 py-2.5 text-sm text-[#1A241B] placeholder:text-[#4A554B]/70 focus:border-[#1E5E2F] focus:bg-white focus:outline-none"
                     />
                     @if (validationErrors().email; as err) {
-                      <p class="mt-1.5 text-sm font-medium text-red-700">{{ err }}</p>
+                      <p class="mt-1 text-xs font-semibold text-red-700">{{ err }}</p>
                     }
                   </div>
 
                   <div>
-                    <label for="phone" class="block text-sm font-semibold text-[#102C3F]">
-                      Phone / WhatsApp Number <span class="text-[#16864A]">*</span>
+                    <label for="phone" class="block text-xs font-bold text-[#1A241B]">
+                      Phone / WhatsApp Number <span class="text-[#1E5E2F]">*</span>
                     </label>
                     <input
                       id="phone"
@@ -379,17 +445,17 @@ import {GsapMotion} from '../services/gsap-motion';
                       autocomplete="tel"
                       placeholder="+94 7X XXX XXXX"
                       [attr.aria-invalid]="validationErrors().phone ? 'true' : null"
-                      class="mt-2 block w-full border-b border-[#102C3F]/25 bg-transparent px-1 py-3 text-[15px] text-[#102C3F] placeholder:text-[#4A687C]/70 focus:border-[#16864A] focus:outline-none"
+                      class="mt-1.5 block min-h-[42px] w-full rounded-xl border border-[#1A241B]/15 bg-[#FAF9F5] px-3.5 py-2.5 text-sm text-[#1A241B] placeholder:text-[#4A554B]/70 focus:border-[#1E5E2F] focus:bg-white focus:outline-none"
                     />
                     @if (validationErrors().phone; as err) {
-                      <p class="mt-1.5 text-sm font-medium text-red-700">{{ err }}</p>
+                      <p class="mt-1 text-xs font-semibold text-red-700">{{ err }}</p>
                     }
                   </div>
                 </div>
 
                 <!-- Quantity / Schedule -->
                 <div>
-                  <label for="quantityNotes" class="block text-sm font-semibold text-[#102C3F]">
+                  <label for="quantityNotes" class="block text-xs font-bold text-[#1A241B]">
                     Estimated Quantity & Delivery Location
                   </label>
                   <input
@@ -398,14 +464,14 @@ import {GsapMotion} from '../services/gsap-motion';
                     formControlName="quantityNotes"
                     [attr.maxlength]="limits.quantityNotesMax"
                     placeholder="e.g., Approximate order size, one-time or recurring supply, delivery area"
-                    class="mt-2 block w-full border-b border-[#102C3F]/25 bg-transparent px-1 py-3 text-[15px] text-[#102C3F] placeholder:text-[#4A687C]/70 focus:border-[#16864A] focus:outline-none"
+                    class="mt-1.5 block min-h-[42px] w-full rounded-xl border border-[#1A241B]/15 bg-[#FAF9F5] px-3.5 py-2.5 text-sm text-[#1A241B] placeholder:text-[#4A554B]/70 focus:border-[#1E5E2F] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <!-- Requirements Message -->
                 <div>
-                  <label for="message" class="block text-sm font-semibold text-[#102C3F]">
-                    Inquiry Details <span class="text-[#16864A]">*</span>
+                  <label for="message" class="block text-xs font-bold text-[#1A241B]">
+                    Inquiry Details <span class="text-[#1E5E2F]">*</span>
                   </label>
                   <textarea
                     id="message"
@@ -414,10 +480,10 @@ import {GsapMotion} from '../services/gsap-motion';
                     [attr.maxlength]="limits.messageMax"
                     placeholder="Share your intended application, preferred timeline, or questions about seasonal availability."
                     [attr.aria-invalid]="validationErrors().message ? 'true' : null"
-                    class="mt-2 block w-full border-b border-[#102C3F]/25 bg-transparent px-1 py-3 text-[15px] leading-relaxed text-[#102C3F] placeholder:text-[#4A687C]/70 focus:border-[#16864A] focus:outline-none"
+                    class="mt-1.5 block w-full rounded-xl border border-[#1A241B]/15 bg-[#FAF9F5] px-3.5 py-2.5 text-sm leading-relaxed text-[#1A241B] placeholder:text-[#4A554B]/70 focus:border-[#1E5E2F] focus:bg-white focus:outline-none"
                   ></textarea>
                   @if (validationErrors().message; as err) {
-                    <p class="mt-1.5 text-sm font-medium text-red-700">{{ err }}</p>
+                    <p class="mt-1 text-xs font-semibold text-red-700">{{ err }}</p>
                   }
                 </div>
 
@@ -425,19 +491,21 @@ import {GsapMotion} from '../services/gsap-motion';
                   <button
                     type="submit"
                     [disabled]="isSubmitting()"
-                    class="inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#16864A] px-8 py-3 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-[#116D3B] disabled:cursor-not-allowed disabled:opacity-65 whitespace-nowrap"
+                    class="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#1E5E2F] px-7 py-3 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#154922] disabled:cursor-not-allowed disabled:opacity-65 whitespace-nowrap"
                   >
                     @if (isSubmitting()) {
                       <span>Saving Quotation Request...</span>
                     } @else {
-                      <span>Request a Quotation</span>
-                      <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+                      <span>{{ siteImages()['contact-sidebar-photo'].ctaLabel }}</span>
+                      <mat-icon class="!h-[16px] !w-[16px] !text-[16px]" aria-hidden="true">
+                        arrow_forward
+                      </mat-icon>
                     }
                   </button>
 
-                  <p class="text-xs text-[#4A687C]">
+                  <p class="text-xs text-[#4A554B]">
                     By submitting, you agree to our
-                    <a routerLink="/privacy-policy" class="underline hover:text-[#102C3F]">
+                    <a routerLink="/privacy-policy" class="underline hover:text-[#1A241B]">
                       Privacy Policy
                     </a>.
                   </p>
@@ -463,8 +531,23 @@ export class ContactPage implements OnInit {
   protected readonly siteImages = this.firebase.liveSiteImages;
   protected readonly limits = BLUEPRINT_LIMITS;
 
+  protected readonly contactHeadlineParts = computed(() =>
+    splitPipeParts(this.siteImages()['contact-sidebar-photo'].title, [
+      'Let’s Discuss Your',
+      'Supply',
+      'Needs',
+    ]),
+  );
+
+  protected readonly contactBadgeParts = computed(() =>
+    splitPipeParts(this.siteImages()['contact-sidebar-photo'].badgeText, [
+      'Sri Lanka',
+      'Direct Commercial Supply & Quotations',
+    ]),
+  );
+
   protected readonly directWhatsAppHref = buildWhatsAppUrl(
-    BUSINESS_INFO.phoneE164,
+    BUSINESS_INFO.whatsappE164,
     'Hello Sanduwara Lanka, I would like to request a quotation for coconut raw materials.',
   );
 
@@ -498,7 +581,7 @@ export class ContactPage implements OnInit {
       return this.directWhatsAppHref;
     }
     return buildWhatsAppUrl(
-      BUSINESS_INFO.phoneE164,
+      BUSINESS_INFO.whatsappE164,
       formatInquiryWhatsAppMessage(summary),
     );
   });

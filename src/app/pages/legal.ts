@@ -55,8 +55,9 @@ import {BUSINESS_INFO} from '../data/catalog';
                 class="font-semibold text-[#16864A] underline underline-offset-4"
               >
                 {{ business.email }}
-              </a>
-              or <span class="tabular-nums">{{ business.phoneDisplay }}</span>.
+              </a>,
+              contact <span class="tabular-nums">{{ business.phoneDisplay }}</span>, or WhatsApp
+              <span class="tabular-nums">{{ business.whatsappDisplay }}</span>.
             </p>
           </div>
         } @else {
@@ -90,8 +91,9 @@ import {BUSINESS_INFO} from '../data/catalog';
                 class="font-semibold text-[#16864A] underline underline-offset-4"
               >
                 {{ business.email }}
-              </a>
-              or <span class="tabular-nums">{{ business.phoneDisplay }}</span>.
+              </a>,
+              contact <span class="tabular-nums">{{ business.phoneDisplay }}</span>, or WhatsApp
+              <span class="tabular-nums">{{ business.whatsappDisplay }}</span>.
             </p>
           </div>
         }

@@ -8,6 +8,7 @@ import {
   ElementRef,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
@@ -18,10 +19,10 @@ import {
   getAvailabilityMeta,
   LiveMaterialView,
   MaterialAvailabilityStatus,
+  splitPipeParts,
   SupplyUpdateScope,
 } from '../utils/admin';
 import {FirebaseClient} from '../services/firebase';
-import {OrganicPhoto} from '../components/organic-photo';
 import {ContactCtaBanner} from '../components/contact-cta-banner';
 import {GsapMotion} from '../services/gsap-motion';
 
@@ -29,55 +30,58 @@ type ProductFilter = 'all' | MaterialSlug;
 
 @Component({
   selector: 'app-products-page',
-  imports: [DatePipe, RouterLink, MatIconModule, OrganicPhoto, ContactCtaBanner],
+  imports: [DatePipe, RouterLink, MatIconModule, ContactCtaBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Opening Editorial Header Band -->
     <section
       aria-labelledby="products-hero-heading"
-      class="hero-atmosphere w-full border-b border-[#102C3F]/8 py-16 lg:py-24"
+      class="w-full border-b border-[#1A241B]/8 bg-[#FAF9F5] py-14 lg:py-22"
     >
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
         <div class="max-w-3xl">
-          <div data-gsap="hero-item" class="flex items-center gap-3">
-            <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
-              Our Materials
+          <div data-gsap="hero-item" class="flex items-center gap-2.5">
+            <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
+            <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F]">
+              {{ siteImages()['products-cta-banner'].kicker }}
             </span>
-            <span class="h-px w-12 bg-[#16864A]/45" aria-hidden="true"></span>
           </div>
 
           <h1
             id="products-hero-heading"
             data-gsap="hero-item"
-            class="mt-4 text-[clamp(2.15rem,3.8vw,3.4rem)] font-extrabold leading-[1.1] tracking-[-0.028em] text-[#102C3F]"
+            class="mt-4 font-[var(--font-display)] text-[clamp(2.2rem,3.9vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#1A241B]"
           >
-            Natural Coconut Raw Materials for
-            <span class="text-[#16864A]">Commercial Supply.</span>
+            {{ heroHeadlineParts()[0] }}
+            <span class="italic font-semibold text-[#1E5E2F]">{{ heroHeadlineParts()[1] }}</span>
+            {{ heroHeadlineParts()[2] }}
           </h1>
 
-          <p data-gsap="hero-item" class="mt-5 max-w-2xl text-base leading-relaxed text-[#29526D] sm:text-lg">
-            We collect coconut husks from Sri Lanka’s coconut-growing regions and supply coconut
-            husks, coconut coir fibre, and coconut husk chips to agricultural operators,
-            manufacturers, and commercial buyers.
+          <p
+            data-gsap="hero-item"
+            class="mt-5 max-w-2xl text-[15px] leading-relaxed text-[#4A554B] sm:text-base"
+          >
+            {{ siteImages()['products-cta-banner'].subtitle }}
           </p>
         </div>
 
         <!-- Functional Filter Bar (Synced with Live Firestore Materials) -->
         <div
+          data-gsap="hero-item"
           role="group"
           aria-label="Filter materials"
-          class="mt-10 flex flex-wrap items-center gap-2 border-t border-[#102C3F]/10 pt-7"
+          class="mt-9 flex flex-wrap items-center gap-2.5 border-t border-[#1A241B]/10 pt-6"
         >
           @for (tab of filterTabs(); track tab.value) {
             <button
               type="button"
               (click)="selectFilter(tab.value)"
               [attr.aria-pressed]="activeFilter() === tab.value"
-              class="min-h-[42px] rounded-full px-5 py-2 text-sm font-semibold transition-colors duration-200 whitespace-nowrap"
+              class="min-h-[40px] rounded-full px-5 py-2 text-xs font-bold transition-colors duration-200 whitespace-nowrap"
               [class]="
                 activeFilter() === tab.value
-                  ? 'bg-[#16864A] text-white'
-                  : 'bg-white/85 text-[#102C3F] hover:bg-[#DDF3FA]/70'
+                  ? 'bg-[#1E5E2F] text-white shadow-xs'
+                  : 'border border-[#1A241B]/12 bg-white text-[#1A241B] hover:border-[#1E5E2F] hover:text-[#1E5E2F]'
               "
             >
               {{ tab.label }}
@@ -87,30 +91,58 @@ type ProductFilter = 'all' | MaterialSlug;
       </div>
     </section>
 
-    <!-- Full-Width Alternating Asymmetrical Product Showcases (Live Firestore Synced) -->
-    <div class="w-full">
+    <!-- Full-Width Alternating Product Showcases (Live Firestore Synced) -->
+    <div #materialsListEl class="w-full bg-[#FAF9F5]">
       @for (material of visibleMaterials(); track material.slug; let i = $index) {
         <section
+          data-gsap-filter-item
           [id]="material.slug"
-          class="w-full py-20 lg:py-28"
-          [class]="i % 2 === 1 ? 'sky-band-gradient' : 'bg-white'"
+          class="w-full py-16 lg:py-24"
+          [class]="i % 2 === 1 ? 'bg-[#F1F4EC]' : 'bg-[#FAF9F5]'"
         >
           <div class="mx-auto max-w-7xl px-6 lg:px-10">
-            <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
+            <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
               <!-- Image Column (Renders Device-Uploaded Firestore Image or Asset) -->
               <div
                 data-gsap="photo"
-                class="lg:col-span-6"
+                class="relative pb-4 lg:col-span-6"
                 [class.lg:order-2]="i % 2 === 1"
               >
-                <app-organic-photo
-                  [src]="material.image"
-                  [alt]="material.imageAlt"
-                  [objectPosition]="material.imageObjectPosition ?? 'center center'"
-                  [containerClass]="photoShapeForIndex(i) + ' aspect-[4/3] w-full'"
-                  imageClass="hover:scale-[1.03]"
-                  [eager]="i === 0"
-                />
+                <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
+                  <img
+                    [src]="material.image"
+                    [alt]="material.imageAlt"
+                    referrerpolicy="no-referrer"
+                    [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+                    class="aspect-[4/3] w-full object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
+                  />
+                </div>
+
+                <!-- Floating Badge Card Overlapping Corner (Matching Mockup Card Motif) -->
+                <div
+                  data-gsap="badge"
+                  class="absolute right-4 -bottom-1 flex items-center gap-3 rounded-2xl border border-[#1A241B]/8 bg-white px-4 py-3 shadow-md sm:right-6"
+                >
+                  <span
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F1F4EC] text-[#1E5E2F]"
+                  >
+                    <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !leading-[18px]" aria-hidden="true">
+                      eco
+                    </mat-icon>
+                  </span>
+                  <div>
+                    <p class="font-[var(--font-display)] text-sm font-bold text-[#1A241B] tabular-nums">
+                      Item {{ material.index }}
+                    </p>
+                    <p class="text-[11px] font-semibold text-[#1E5E2F]">
+                      @if (material.publishedRecord; as liveRec) {
+                        {{ availabilityLabel(liveRec.availability) }}
+                      } @else {
+                        100% Natural Sri Lankan
+                      }
+                    </p>
+                  </div>
+                </div>
               </div>
 
               <!-- Editorial Copy Column -->
@@ -119,32 +151,35 @@ type ProductFilter = 'all' | MaterialSlug;
                 class="lg:col-span-6"
                 [class.lg:order-1]="i % 2 === 1"
               >
-                <span
-                  class="font-[var(--font-display)] text-sm font-bold tracking-[0.14em] text-[#16864A] tabular-nums"
-                >
-                  {{ material.index }} · Sri Lankan Raw Material
-                </span>
+                <div class="flex items-center gap-2.5">
+                  <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
+                  <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F] tabular-nums">
+                    {{ material.index }} · Sri Lankan Raw Material
+                  </span>
+                </div>
 
-                <h2 class="mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102C3F] sm:text-4xl">
+                <h2
+                  class="mt-3 font-[var(--font-display)] text-3xl font-bold tracking-[-0.02em] text-[#1A241B] sm:text-4xl"
+                >
                   {{ material.name }}
                 </h2>
 
-                <p class="mt-4 text-base leading-relaxed text-[#29526D] sm:text-[17px]">
+                <p class="mt-4 text-[15px] leading-relaxed text-[#4A554B] sm:text-base">
                   {{ material.fullDescription }}
                 </p>
 
-                <div class="mt-8 border-t border-[#102C3F]/10 pt-6">
-                  <h3 class="text-sm font-bold tracking-[0.06em] text-[#102C3F] uppercase">
-                    Typical Applications
+                <div class="mt-7 border-t border-[#1A241B]/10 pt-6">
+                  <h3 class="font-[var(--font-sans)] text-xs font-bold tracking-[0.06em] text-[#1A241B] uppercase">
+                    Typical Commercial Applications
                   </h3>
-                  <ul class="mt-4 space-y-2.5 text-[15px] text-[#29526D]">
+                  <ul class="mt-3.5 space-y-2.5 text-sm font-medium text-[#1A241B]">
                     @for (app of material.applications; track app) {
-                      <li class="flex items-start gap-3">
+                      <li class="flex items-start gap-2.5">
                         <mat-icon
-                          class="mt-0.5 !h-[18px] !w-[18px] !text-[18px] !text-[#16864A] shrink-0"
+                          class="mt-0.5 !h-[18px] !w-[18px] !text-[18px] !text-[#1E5E2F] shrink-0"
                           aria-hidden="true"
                         >
-                          check
+                          check_circle
                         </mat-icon>
                         <span>{{ app }}</span>
                       </li>
@@ -153,37 +188,41 @@ type ProductFilter = 'all' | MaterialSlug;
                 </div>
 
                 @if (material.publishedRecord; as liveAvailability) {
-                  <div class="mt-6 border-l-2 border-[#16864A] pl-4">
-                    <p class="text-xs font-bold tracking-[0.08em] text-[#16864A] uppercase">
+                  <div class="mt-6 rounded-2xl border border-[#1A241B]/8 bg-white p-4">
+                    <p class="text-xs font-bold text-[#1E5E2F]">
                       {{ availabilityLabel(liveAvailability.availability) }}
                     </p>
-                    <p class="mt-1 text-sm leading-relaxed text-[#4A687C]">
+                    <p class="mt-1 text-xs leading-relaxed text-[#4A554B]">
                       {{ liveAvailability.note || material.supplyContext }}
                     </p>
                   </div>
                 } @else {
-                  <p class="mt-6 text-sm leading-relaxed text-[#4A687C]">
+                  <p class="mt-6 text-xs leading-relaxed text-[#4A554B]">
                     {{ material.supplyContext }}
                   </p>
                 }
 
-                <div class="mt-8 flex flex-wrap items-center gap-4">
+                <div class="mt-7 flex flex-wrap items-center gap-3.5">
                   <a
                     routerLink="/contact"
                     [queryParams]="{product: material.slug}"
-                    class="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#16864A] px-6 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#116D3B] whitespace-nowrap"
+                    class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1E5E2F] px-6 py-2.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#154922] whitespace-nowrap"
                   >
-                    <span>Request Quotation for {{ material.name }}</span>
-                    <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+                    <span>{{ siteImages()['products-cta-banner'].ctaLabel }} · {{ material.name }}</span>
+                    <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
+                      arrow_forward
+                    </mat-icon>
                   </a>
 
                   <a
                     [href]="whatsAppForMaterial(material.name)"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#102C3F]/20 bg-white/80 px-6 py-2.5 text-sm font-semibold text-[#102C3F] transition-colors duration-200 hover:border-[#16864A] hover:text-[#16864A] whitespace-nowrap"
+                    class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1E5E2F]/45 bg-white px-5 py-2.5 text-xs font-bold text-[#1A241B] transition-colors duration-200 hover:bg-[#1E5E2F] hover:text-white whitespace-nowrap"
                   >
-                    <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !text-[#16864A]" aria-hidden="true">chat</mat-icon>
+                    <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
+                      chat
+                    </mat-icon>
                     <span>Ask on WhatsApp</span>
                   </a>
                 </div>
@@ -198,56 +237,53 @@ type ProductFilter = 'all' | MaterialSlug;
     @if (visibleUpdates().length > 0) {
       <section
         aria-labelledby="live-supply-updates-heading"
-        class="w-full border-t border-[#102C3F]/8 bg-white py-16 lg:py-20"
+        class="w-full border-t border-[#1A241B]/8 bg-[#FAF9F5] py-16 lg:py-20"
       >
         <div class="mx-auto max-w-7xl px-6 lg:px-10">
           <div class="max-w-2xl">
-            <div class="flex items-center gap-3">
-              <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
+            <div class="flex items-center gap-2.5">
+              <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
+              <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F]">
                 Current Supply Notices
               </span>
-              <span class="h-px w-10 bg-[#16864A]/45" aria-hidden="true"></span>
             </div>
             <h2
               id="live-supply-updates-heading"
-              class="mt-3 text-2xl font-extrabold tracking-[-0.02em] text-[#102C3F] sm:text-3xl"
+              class="mt-3 font-[var(--font-display)] text-2xl font-bold tracking-[-0.02em] text-[#1A241B] sm:text-3xl"
             >
-              Latest Seasonal Availability & Supply Updates.
+              Latest Seasonal Availability & Supply Updates
             </h2>
           </div>
 
-          <div class="mt-10 divide-y divide-[#102C3F]/10 border-y border-[#102C3F]/10">
+          <div class="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
             @for (notice of visibleUpdates(); track notice.id) {
-              <article class="grid grid-cols-1 gap-6 py-7 lg:grid-cols-12 lg:items-center lg:gap-10">
-                <div class="lg:col-span-3">
-                  <p class="text-xs font-bold tracking-[0.08em] text-[#16864A] uppercase">
-                    {{ scopeLabel(notice.materialSlug) }}
-                  </p>
-                  <p class="mt-1 text-xs text-[#4A687C] tabular-nums">
-                    Updated {{ notice.updatedAtIso | date: 'MMM d, y' }}
-                  </p>
-                </div>
-
+              <article class="rounded-2xl border border-[#1A241B]/8 bg-white p-6">
                 @if (notice.imageUrl) {
-                  <div class="lg:col-span-3">
-                    <div class="overflow-hidden rounded-2xl aspect-[16/10] bg-[#EAF4E9]">
-                      <img
-                        [src]="notice.imageUrl"
-                        [alt]="notice.imageAlt || notice.title"
-                        referrerpolicy="no-referrer"
-                        loading="lazy"
-                        class="h-full w-full object-cover"
-                      />
-                    </div>
+                  <div class="mb-4 aspect-[16/10] overflow-hidden rounded-xl bg-[#F1F4EC]">
+                    <img
+                      [src]="notice.imageUrl"
+                      [alt]="notice.imageAlt || notice.title"
+                      referrerpolicy="no-referrer"
+                      loading="lazy"
+                      class="h-full w-full object-cover"
+                    />
                   </div>
                 }
-
-                <div [class]="notice.imageUrl ? 'lg:col-span-6' : 'lg:col-span-9'">
-                  <h3 class="text-lg font-bold text-[#102C3F]">{{ notice.title }}</h3>
-                  <p class="mt-2 text-[15px] leading-relaxed text-[#29526D]">
-                    {{ notice.summary }}
-                  </p>
+                <div class="flex items-center gap-2 text-xs text-[#4A554B]">
+                  <span class="font-bold text-[#1E5E2F]">
+                    {{ scopeLabel(notice.materialSlug) }}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span class="tabular-nums">
+                    Updated {{ notice.updatedAtIso | date: 'MMM d, y' }}
+                  </span>
                 </div>
+                <h3 class="mt-2 font-[var(--font-display)] text-lg font-bold text-[#1A241B]">
+                  {{ notice.title }}
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-[#4A554B]">
+                  {{ notice.summary }}
+                </p>
               </article>
             }
           </div>
@@ -255,34 +291,42 @@ type ProductFilter = 'all' | MaterialSlug;
       </section>
     }
 
-    <!-- Supply Clarity Band -->
+    <!-- Sage-Cream Supply Clarity Band -->
     <section
       aria-labelledby="supply-clarity-heading"
-      class="sustainability-band-gradient w-full py-16 lg:py-20"
+      class="w-full bg-[#FAF9F5] py-12 lg:py-16"
     >
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-          <div class="lg:col-span-7">
-            <h2
-              id="supply-clarity-heading"
-              class="text-2xl font-extrabold tracking-[-0.02em] text-[#102C3F] sm:text-3xl"
-            >
-              Supply Arranged Around Availability and Your Requirements.
-            </h2>
-            <p class="mt-3 text-base leading-relaxed text-[#29526D]">
-              Because coconut husk supply follows natural agricultural harvests, we provide clear
-              quotations directly based on current seasonal availability, required quantities, and
-              agreed delivery arrangements.
-            </p>
-          </div>
-          <div class="flex flex-wrap gap-4 lg:col-span-5 lg:justify-end">
-            <a
-              routerLink="/process"
-              class="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#102C3F]/25 bg-white/85 px-6 py-2.5 text-sm font-semibold text-[#102C3F] transition-colors hover:border-[#16864A] hover:text-[#16864A] whitespace-nowrap"
-            >
-              <span>See How We Process & Supply</span>
-              <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
-            </a>
+        <div data-gsap="reveal" class="rounded-3xl bg-[#F1F4EC] px-6 py-10 sm:px-10 lg:px-14">
+          <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            <div class="lg:col-span-8">
+              <div class="flex items-center gap-2.5">
+                <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
+                <span class="text-xs font-bold text-[#1E5E2F]">
+                  Seasonal Supply Coordination
+                </span>
+              </div>
+              <h2
+                id="supply-clarity-heading"
+                class="mt-3 font-[var(--font-display)] text-2xl font-bold text-[#1A241B] sm:text-3xl"
+              >
+                {{ bottomBannerParts()[0] }}
+              </h2>
+              <p class="mt-3 text-sm leading-relaxed text-[#4A554B] sm:text-[15px]">
+                {{ bottomBannerParts()[1] }}
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-4 lg:col-span-4 lg:justify-end">
+              <a
+                routerLink="/process"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1E5E2F]/55 bg-white px-6 py-2.5 text-xs font-bold text-[#1A241B] transition-colors hover:bg-[#1E5E2F] hover:text-white whitespace-nowrap"
+              >
+                <span>See Our Process</span>
+                <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
+                  arrow_forward
+                </mat-icon>
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -291,6 +335,10 @@ type ProductFilter = 'all' | MaterialSlug;
     <app-contact-cta-banner
       [backgroundImage]="siteImages()['products-cta-banner'].imageUrl"
       [backgroundAlt]="siteImages()['products-cta-banner'].imageAlt"
+      [title]="bottomBannerParts()[0]"
+      [kicker]="''"
+      [subtitle]="bottomBannerParts()[1]"
+      [ctaLabel]="siteImages()['products-cta-banner'].ctaLabel"
     />
   `,
 })
@@ -304,6 +352,21 @@ export class ProductsPage {
   protected readonly activeFilter = signal<ProductFilter>('all');
 
   protected readonly liveMaterials = this.firebase.liveCatalogMaterials;
+
+  protected readonly heroHeadlineParts = computed(() =>
+    splitPipeParts(this.siteImages()['products-cta-banner'].title, [
+      'Natural Coconut',
+      'Products for',
+      'Commercial Supply',
+    ]),
+  );
+
+  protected readonly bottomBannerParts = computed(() =>
+    splitPipeParts(this.siteImages()['products-cta-banner'].badgeText, [
+      'Need a Custom Volume Quote?',
+      'Share your material requirements, target quantities, and delivery schedule with our team.',
+    ]),
+  );
 
   protected readonly filterTabs = computed<{label: string; value: ProductFilter}[]>(() => [
     {label: 'All Materials', value: 'all'},
@@ -334,6 +397,8 @@ export class ProductsPage {
     );
   });
 
+  private readonly materialsListEl = viewChild<ElementRef<HTMLElement>>('materialsListEl');
+
   constructor() {
     afterNextRender(() => {
       this.gsapMotion.animatePage(this.host.nativeElement, this.destroyRef);
@@ -350,16 +415,14 @@ export class ProductsPage {
 
   protected selectFilter(filter: ProductFilter): void {
     this.activeFilter.set(filter);
-  }
-
-  protected photoShapeForIndex(index: number): string {
-    const shapes = ['organic-shape-husks', 'organic-shape-fibre', 'organic-shape-chips'];
-    return shapes[index % shapes.length];
+    setTimeout(() => {
+      this.gsapMotion.animateFilterTransition(this.materialsListEl()?.nativeElement);
+    }, 0);
   }
 
   protected whatsAppForMaterial(materialName: string): string {
     return buildWhatsAppUrl(
-      BUSINESS_INFO.phoneE164,
+      BUSINESS_INFO.whatsappE164,
       `Hello ${BUSINESS_INFO.brandName}, I would like to inquire about availability and pricing for ${materialName}.`,
     );
   }

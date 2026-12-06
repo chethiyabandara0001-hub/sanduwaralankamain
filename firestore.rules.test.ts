@@ -124,6 +124,11 @@ test('SiteSectionImage collection enforces strict schema bounds, image payload c
 
   assert.ok(rules.includes(`data.sectionLabel.size() <= ${imgProps.sectionLabel.maxLength}`));
   assert.ok(rules.includes(`data.imageAlt.size() <= ${imgProps.imageAlt.maxLength}`));
+  assert.ok(rules.includes(`data.kicker.size() <= ${imgProps.kicker.maxLength}`));
+  assert.ok(rules.includes(`data.title.size() <= ${imgProps.title.maxLength}`));
+  assert.ok(rules.includes(`data.subtitle.size() <= ${imgProps.subtitle.maxLength}`));
+  assert.ok(rules.includes(`data.ctaLabel.size() <= ${imgProps.ctaLabel.maxLength}`));
+  assert.ok(rules.includes(`data.badgeText.size() <= ${imgProps.badgeText.maxLength}`));
   assert.match(
     rules,
     /match \/siteImages\/\{slotId\}[\s\S]*allow create: if isValidMaterialSlug\(slotId\)\s*&& isAdmin\(\)\s*&& isValidSiteSectionImage\(incoming\(\), slotId\)/,

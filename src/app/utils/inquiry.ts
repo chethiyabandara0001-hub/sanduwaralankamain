@@ -234,7 +234,7 @@ export function formatInquiryWhatsAppMessage(inquiry: SubmittedQuotation): strin
 }
 
 export function buildWhatsAppUrl(
-  phoneE164: string = BUSINESS_INFO.phoneE164,
+  phoneE164: string = BUSINESS_INFO.whatsappE164,
   message?: string,
 ): string {
   const digitsOnly = phoneE164.replace(/\D/g, '');

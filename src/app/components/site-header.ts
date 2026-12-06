@@ -1,9 +1,8 @@
-import {ChangeDetectionStrategy, Component, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
 import {RouterLink, RouterLinkActive} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
+import {FirebaseClient} from '../services/firebase';
 import {BrandMark} from './brand-mark';
-import {BUSINESS_INFO} from '../data/catalog';
-import {buildWhatsAppUrl} from '../utils/inquiry';
 
 interface NavLinkItem {
   label: string;
@@ -17,55 +16,67 @@ interface NavLinkItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header
-      class="sticky top-0 z-50 w-full border-b border-[#102C3F]/8 bg-white/95 backdrop-blur-md"
+      class="sticky top-0 z-50 w-full border-b border-[#1A241B]/6 bg-[#FAF9F5]/95 backdrop-blur-md"
     >
+      <!-- GSAP ScrollTrigger Scrubbed Reading/Scroll Progress Bar -->
       <div
-        class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-6 lg:h-[74px] lg:px-10"
+        data-gsap="scroll-progress"
+        aria-hidden="true"
+        class="pointer-events-none absolute top-0 left-0 h-[2.5px] w-full origin-left scale-x-0 bg-[#1E5E2F]"
+      ></div>
+      <div
+        class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-6 lg:h-[76px] lg:px-10"
       >
+        <!-- Zone 1: Brand Mark -->
         <a
+          data-gsap="nav-item"
           routerLink="/"
           (click)="closeMenu()"
           class="inline-flex items-center whitespace-nowrap shrink-0"
           aria-label="Sanduwara Lanka Home"
         >
-          <app-brand-mark [showTagline]="false" />
+          <app-brand-mark [showTagline]="true" />
         </a>
 
+        <!-- Zone 2: Clean Single-Line Navigation Links -->
         <nav
           aria-label="Primary navigation"
           class="hidden items-center gap-8 md:flex"
         >
           @for (item of navItems; track item.path) {
             <a
+              data-gsap="nav-item"
               [routerLink]="item.path"
-              routerLinkActive="text-[#16864A] after:scale-x-100"
+              routerLinkActive="text-[#1E5E2F] font-semibold after:scale-x-100"
               [routerLinkActiveOptions]="{exact: item.exact}"
-              class="relative py-2 text-[15px] font-medium text-[#102C3F] transition-colors duration-200 hover:text-[#16864A] whitespace-nowrap shrink-0 after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-full after:origin-left after:scale-x-0 after:bg-[#16864A] after:transition-transform after:duration-200 hover:after:scale-x-100"
+              class="relative py-2 text-[14px] font-medium text-[#1A241B] transition-colors duration-200 hover:text-[#1E5E2F] whitespace-nowrap shrink-0 after:absolute after:bottom-0 after:left-0 after:h-[2px] after:w-full after:origin-left after:scale-x-0 after:bg-[#1E5E2F] after:transition-transform after:duration-200 hover:after:scale-x-100"
             >
               {{ item.label }}
             </a>
           }
         </nav>
 
-        <div class="hidden items-center md:flex shrink-0">
+        <!-- Zone 3: Single Primary Action CTA ("Get a Quote ->") -->
+        <div data-gsap="nav-item" class="hidden items-center md:flex shrink-0">
           <a
-            [href]="whatsAppHref"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#16864A] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#116D3B] whitespace-nowrap shrink-0"
+            routerLink="/contact"
+            class="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#1E5E2F] px-6 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors duration-200 hover:bg-[#154922] whitespace-nowrap shrink-0"
           >
-            <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !leading-[18px]" aria-hidden="true">chat</mat-icon>
-            <span>WhatsApp</span>
+            <span>{{ headerCtaLabel() }}</span>
+            <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
+              arrow_forward
+            </mat-icon>
           </a>
         </div>
 
+        <!-- Mobile Menu Toggle -->
         <button
           type="button"
           (click)="toggleMenu()"
           [attr.aria-expanded]="mobileMenuOpen()"
           aria-controls="mobile-nav-panel"
           [attr.aria-label]="mobileMenuOpen() ? 'Close navigation menu' : 'Open navigation menu'"
-          class="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#102C3F] transition-colors hover:bg-[#DDF3FA]/60 md:hidden"
+          class="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#1A241B] transition-colors hover:bg-[#E5ECE0] md:hidden"
         >
           <mat-icon aria-hidden="true">{{ mobileMenuOpen() ? 'close' : 'menu' }}</mat-icon>
         </button>
@@ -74,16 +85,16 @@ interface NavLinkItem {
       @if (mobileMenuOpen()) {
         <div
           id="mobile-nav-panel"
-          class="border-t border-[#102C3F]/8 bg-white px-6 pb-6 pt-4 md:hidden"
+          class="border-t border-[#1A241B]/8 bg-[#FAF9F5] px-6 pb-6 pt-4 md:hidden"
         >
           <nav aria-label="Mobile navigation" class="flex flex-col">
             @for (item of navItems; track item.path) {
               <a
                 [routerLink]="item.path"
-                routerLinkActive="text-[#16864A] font-semibold"
+                routerLinkActive="text-[#1E5E2F] font-semibold"
                 [routerLinkActiveOptions]="{exact: item.exact}"
                 (click)="closeMenu()"
-                class="flex min-h-[46px] items-center border-b border-[#102C3F]/6 text-base font-medium text-[#102C3F] transition-colors hover:text-[#16864A]"
+                class="flex min-h-[46px] items-center border-b border-[#1A241B]/6 text-base font-medium text-[#1A241B] transition-colors hover:text-[#1E5E2F]"
               >
                 {{ item.label }}
               </a>
@@ -91,14 +102,14 @@ interface NavLinkItem {
           </nav>
           <div class="mt-5">
             <a
-              [href]="whatsAppHref"
-              target="_blank"
-              rel="noopener noreferrer"
+              routerLink="/contact"
               (click)="closeMenu()"
-              class="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#16864A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#116D3B]"
+              class="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#1E5E2F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#154922]"
             >
-              <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !leading-[18px]" aria-hidden="true">chat</mat-icon>
-              <span>Chat on WhatsApp</span>
+              <span>{{ headerCtaLabel() }}</span>
+              <mat-icon class="!h-[18px] !w-[18px] !text-[18px] !leading-[18px]" aria-hidden="true">
+                arrow_forward
+              </mat-icon>
             </a>
           </div>
         </div>
@@ -107,20 +118,21 @@ interface NavLinkItem {
   `,
 })
 export class SiteHeader {
+  private readonly firebase = inject(FirebaseClient);
+
   protected readonly navItems: NavLinkItem[] = [
     {label: 'Home', path: '/', exact: true},
+    {label: 'About', path: '/about', exact: false},
     {label: 'Products', path: '/products', exact: false},
-    {label: 'About Us', path: '/about', exact: false},
-    {label: 'Our Process', path: '/process', exact: false},
+    {label: 'Process', path: '/process', exact: false},
     {label: 'Contact', path: '/contact', exact: false},
   ];
 
-  protected readonly whatsAppHref = buildWhatsAppUrl(
-    BUSINESS_INFO.phoneE164,
-    'Hello Sanduwara Lanka, I would like to inquire about your coconut raw materials.',
-  );
-
   protected readonly mobileMenuOpen = signal(false);
+
+  protected readonly headerCtaLabel = computed(
+    () => this.firebase.liveSiteImages()['brand-logo']?.ctaLabel || 'Get a Quote',
+  );
 
   protected toggleMenu(): void {
     this.mobileMenuOpen.update((open) => !open);

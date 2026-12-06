@@ -327,6 +327,11 @@ service cloud.firestore {
           'sectionLabel',
           'imageUrl',
           'imageAlt',
+          'kicker',
+          'title',
+          'subtitle',
+          'ctaLabel',
+          'badgeText',
           'updatedAt'
         ])
         && data.keys().hasOnly([
@@ -335,6 +340,11 @@ service cloud.firestore {
           'sectionLabel',
           'imageUrl',
           'imageAlt',
+          'kicker',
+          'title',
+          'subtitle',
+          'ctaLabel',
+          'badgeText',
           'updatedAt'
         ])
         && isValidMaterialSlug(data.slotId)
@@ -348,10 +358,20 @@ service cloud.firestore {
         && data.imageAlt is string
         && data.imageAlt.size() >= 2
         && data.imageAlt.size() <= 220
+        && data.kicker is string
+        && data.kicker.size() <= 120
+        && data.title is string
+        && data.title.size() <= 240
+        && data.subtitle is string
+        && data.subtitle.size() <= 900
+        && data.ctaLabel is string
+        && data.ctaLabel.size() <= 120
+        && data.badgeText is string
+        && data.badgeText.size() <= 400
         && data.updatedAt is timestamp;
     }
 
-    // Public non-PII page & section images managed by administrators
+    // Public non-PII page & section images and text managed by administrators
     match /siteImages/{slotId} {
       allow get: if isValidMaterialSlug(slotId);
       allow list: if true;

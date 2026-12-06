@@ -40,6 +40,7 @@ import {
   MaterialCatalogValidationErrors,
   parseApplicationsInput,
   ResolvedSiteSectionImage,
+  SITE_SECTION_TEXT_LIMITS,
   slugifyMaterialName,
   SUPPLY_UPDATE_LIMITS,
   SupplyUpdateRecord,
@@ -333,7 +334,7 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                   >
                     photo_library
                   </mat-icon>
-                  <span>Page & Section Images</span>
+                  <span>Sections: Text & Images</span>
                 </span>
                 <span class="text-xs font-semibold text-[#4A687C] tabular-nums">
                   {{ siteImageSlots.length + adminCatalogList().length }}
@@ -448,7 +449,7 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                       Material Catalog & Availability
                     }
                     @case ('images') {
-                      Page & Section Images (Every Page & Section)
+                      Page Sections: Text & Images (Every Section Across All Pages)
                     }
                     @case ('updates') {
                       Commercial Supply Updates
@@ -1600,19 +1601,21 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                 </div>
               </section>
             } @else if (activeSection() === 'images') {
-              <!-- Section D: Page & Section Images Manager (Change Every Image in Every Section on Every Page) -->
-              <section aria-label="Page and section images manager" class="space-y-6">
+              <!-- Section D: Page & Section Text & Images Manager (Update Every Text & Image in Every Section on Every Page) -->
+              <section aria-label="Page and section text and images manager" class="space-y-6">
                 <!-- Overview & Page Filter Banner -->
                 <div class="rounded-2xl border border-[#102C3F]/10 bg-white p-6">
                   <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
                       <h2 class="text-base font-extrabold text-[#102C3F]">
-                        Every Image in Every Section Across All Pages (Firestore Sync)
+                        Every Section’s Text & Image Across All Pages (Firestore Live Sync)
                       </h2>
                       <p class="mt-1 text-sm text-[#29526D]">
-                        Upload new photographs directly from your device, choose a preset photo,
-                        update alt text, or reset any slot to default. Changes sync immediately to
-                        the live website from Firestore.
+                        Edit section headlines, accent words, descriptions, button labels, badges,
+                        and highlights, or upload new photographs directly from your device. Use
+                        <code class="rounded bg-[#F6FAFC] px-1.5 py-0.5 font-mono text-xs text-[#102C3F]">|</code>
+                        to separate multi-part headlines or badge items. All saved changes sync
+                        immediately to the live website via Firestore.
                       </p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -1628,7 +1631,7 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                   <!-- Page Filter Tabs -->
                   <div
                     role="group"
-                    aria-label="Filter image slots by website page"
+                    aria-label="Filter section slots by website page"
                     class="mt-5 flex flex-wrap items-center gap-2 border-t border-[#102C3F]/10 pt-4"
                   >
                     @for (tab of imagePageTabs; track tab.value) {
@@ -1652,7 +1655,7 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                   </div>
                 </div>
 
-                <!-- Page & Section Image Slots Grid -->
+                <!-- Page & Section Text + Image Slots Grid -->
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                   @for (slot of filteredSiteImages(); track slot.slotId) {
                     <article
@@ -1681,7 +1684,11 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                                     : 'bg-[#F6FAFC] text-[#4A687C]'
                                 "
                               >
-                                {{ slot.isCustomized ? 'Custom Firestore Photo' : 'Default Photo' }}
+                                {{
+                                  slot.isCustomized
+                                    ? 'Customized in Firestore'
+                                    : 'Default Text & Photo'
+                                }}
                               </span>
                             </div>
                             <h3 class="mt-2 text-base font-extrabold text-[#102C3F]">
@@ -1705,7 +1712,11 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                             [alt]="slot.imageAlt"
                             referrerpolicy="no-referrer"
                             class="aspect-16/9 w-full object-cover"
-                            [class]="slot.slotId === 'brand-logo' ? 'object-contain p-4 bg-white' : 'object-cover'"
+                            [class]="
+                              slot.slotId === 'brand-logo'
+                                ? 'object-contain p-4 bg-white'
+                                : 'object-cover'
+                            "
                           />
                         </div>
 
@@ -1755,7 +1766,7 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                         <!-- Quick Preset Switcher -->
                         <div class="mt-3 flex flex-wrap items-center gap-1.5">
                           <span class="text-[11px] font-semibold text-[#4A687C]">
-                            Quick Presets:
+                            Quick Photo Presets:
                           </span>
                           @for (preset of allSitePresetPhotos; track preset.label) {
                             <button
@@ -1769,33 +1780,147 @@ type AdminSection = 'inquiries' | 'availability' | 'images' | 'updates';
                           }
                         </div>
 
-                        <!-- Editable Image Alt Text -->
-                        <div class="mt-4 border-t border-[#102C3F]/10 pt-3.5">
-                          <label
-                            [for]="'site-slot-alt-' + slot.slotId"
-                            class="block text-[11px] font-bold tracking-[0.06em] text-[#4A687C] uppercase"
-                          >
-                            Image Alt Text (Accessibility & SEO)
-                          </label>
-                          <div class="mt-1.5 flex items-center gap-2">
+                        <!-- Editable Section Text & Alt Text Fields -->
+                        <div class="mt-5 space-y-3.5 border-t border-[#102C3F]/10 pt-4">
+                          <div class="flex items-center justify-between">
+                            <p class="text-xs font-extrabold tracking-[0.06em] text-[#102C3F] uppercase">
+                              Section Text & Copy (Live Firestore Sync)
+                            </p>
+                            <span class="text-[11px] text-[#4A687C]">
+                              Use <code class="font-mono font-bold">|</code> to split parts
+                            </span>
+                          </div>
+
+                          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                              <label
+                                [for]="'site-slot-kicker-' + slot.slotId"
+                                class="block text-[11px] font-bold tracking-[0.05em] text-[#4A687C] uppercase"
+                              >
+                                Kicker / Italic Accent Word
+                              </label>
+                              <input
+                                #kickerInput
+                                [id]="'site-slot-kicker-' + slot.slotId"
+                                type="text"
+                                [value]="slot.kicker"
+                                [attr.maxlength]="sectionTextLimits.kickerMax"
+                                class="mt-1 min-h-[38px] w-full rounded-xl border border-[#102C3F]/15 bg-[#F6FAFC] px-3 py-1.5 text-xs font-medium text-[#102C3F] focus:border-[#16864A] focus:bg-white focus:outline-none"
+                              />
+                            </div>
+
+                            <div>
+                              <label
+                                [for]="'site-slot-cta-' + slot.slotId"
+                                class="block text-[11px] font-bold tracking-[0.05em] text-[#4A687C] uppercase"
+                              >
+                                Button / CTA Label / Attribution
+                              </label>
+                              <input
+                                #ctaInput
+                                [id]="'site-slot-cta-' + slot.slotId"
+                                type="text"
+                                [value]="slot.ctaLabel"
+                                [attr.maxlength]="sectionTextLimits.ctaLabelMax"
+                                class="mt-1 min-h-[38px] w-full rounded-xl border border-[#102C3F]/15 bg-[#F6FAFC] px-3 py-1.5 text-xs font-medium text-[#102C3F] focus:border-[#16864A] focus:bg-white focus:outline-none"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label
+                              [for]="'site-slot-title-' + slot.slotId"
+                              class="block text-[11px] font-bold tracking-[0.05em] text-[#4A687C] uppercase"
+                            >
+                              Section Headline / Title
+                            </label>
+                            <input
+                              #titleInput
+                              [id]="'site-slot-title-' + slot.slotId"
+                              type="text"
+                              [value]="slot.title"
+                              [attr.maxlength]="sectionTextLimits.titleMax"
+                              class="mt-1 min-h-[38px] w-full rounded-xl border border-[#102C3F]/15 bg-[#F6FAFC] px-3 py-1.5 text-xs font-bold text-[#102C3F] focus:border-[#16864A] focus:bg-white focus:outline-none"
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              [for]="'site-slot-subtitle-' + slot.slotId"
+                              class="block text-[11px] font-bold tracking-[0.05em] text-[#4A687C] uppercase"
+                            >
+                              Description / Quote / Body Copy
+                            </label>
+                            <textarea
+                              #subtitleInput
+                              [id]="'site-slot-subtitle-' + slot.slotId"
+                              rows="3"
+                              [value]="slot.subtitle"
+                              [attr.maxlength]="sectionTextLimits.subtitleMax"
+                              class="mt-1 w-full rounded-xl border border-[#102C3F]/15 bg-[#F6FAFC] px-3 py-2 text-xs leading-relaxed text-[#102C3F] focus:border-[#16864A] focus:bg-white focus:outline-none"
+                            ></textarea>
+                          </div>
+
+                          <div>
+                            <label
+                              [for]="'site-slot-badge-' + slot.slotId"
+                              class="block text-[11px] font-bold tracking-[0.05em] text-[#4A687C] uppercase"
+                            >
+                              Floating Badge / Highlights / Pillars (separate items with |)
+                            </label>
+                            <textarea
+                              #badgeInput
+                              [id]="'site-slot-badge-' + slot.slotId"
+                              rows="2"
+                              [value]="slot.badgeText"
+                              [attr.maxlength]="sectionTextLimits.badgeTextMax"
+                              class="mt-1 w-full rounded-xl border border-[#102C3F]/15 bg-[#F6FAFC] px-3 py-2 text-xs leading-relaxed text-[#102C3F] focus:border-[#16864A] focus:bg-white focus:outline-none"
+                            ></textarea>
+                          </div>
+
+                          <div>
+                            <label
+                              [for]="'site-slot-alt-' + slot.slotId"
+                              class="block text-[11px] font-bold tracking-[0.05em] text-[#4A687C] uppercase"
+                            >
+                              Image Alt Text (Accessibility & SEO)
+                            </label>
                             <input
                               #altInput
                               [id]="'site-slot-alt-' + slot.slotId"
                               type="text"
                               [value]="slot.imageAlt"
                               [attr.maxlength]="materialLimits.imageAltMax"
-                              class="min-h-[38px] flex-1 rounded-xl border border-[#102C3F]/15 bg-[#F6FAFC] px-3 py-1.5 text-xs text-[#102C3F] focus:border-[#16864A] focus:bg-white focus:outline-none"
+                              class="mt-1 min-h-[38px] w-full rounded-xl border border-[#102C3F]/15 bg-[#F6FAFC] px-3 py-1.5 text-xs text-[#102C3F] focus:border-[#16864A] focus:bg-white focus:outline-none"
                             />
+                          </div>
+
+                          <div class="pt-1">
                             <button
                               type="button"
-                              (click)="saveSiteSlotAlt(slot, altInput.value)"
+                              (click)="
+                                saveSiteSlotContent(slot, {
+                                  kicker: kickerInput.value,
+                                  title: titleInput.value,
+                                  subtitle: subtitleInput.value,
+                                  ctaLabel: ctaInput.value,
+                                  badgeText: badgeInput.value,
+                                  imageAlt: altInput.value
+                                })
+                              "
                               [disabled]="savingSiteSlotId() === slot.slotId"
-                              class="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-[#102C3F]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#102C3F] transition-colors hover:border-[#16864A] hover:text-[#16864A] disabled:opacity-55"
+                              class="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#16864A] px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-[#116D3B] disabled:opacity-55"
                             >
-                              <mat-icon class="!h-[15px] !w-[15px] !text-[15px]" aria-hidden="true">
-                                save
+                              <mat-icon class="!h-[16px] !w-[16px] !text-[16px]" aria-hidden="true">
+                                publish
                               </mat-icon>
-                              <span>Save Alt</span>
+                              <span>
+                                {{
+                                  savingSiteSlotId() === slot.slotId
+                                    ? 'Saving to Firestore…'
+                                    : 'Save Section Text & Image to Website'
+                                }}
+                              </span>
                             </button>
                           </div>
                         </div>
@@ -2257,6 +2382,7 @@ export class AdminPage {
   protected readonly materials = MATERIALS;
   protected readonly availabilityOptions = AVAILABILITY_OPTIONS;
   protected readonly materialLimits = MATERIAL_AVAILABILITY_LIMITS;
+  protected readonly sectionTextLimits = SITE_SECTION_TEXT_LIMITS;
   protected readonly updateLimits = SUPPLY_UPDATE_LIMITS;
   protected readonly workflowStatuses: InquiryStatus[] = ['new', 'reviewed', 'quoted', 'closed'];
   protected readonly statusFilterTabs: {label: string; value: 'all' | InquiryStatus}[] = [
@@ -2798,6 +2924,11 @@ export class AdminPage {
         sectionLabel: slot.sectionLabel,
         imageUrl: dataUrl,
         imageAlt: slot.imageAlt || slot.defaultAlt,
+        kicker: slot.kicker,
+        title: slot.title,
+        subtitle: slot.subtitle,
+        ctaLabel: slot.ctaLabel,
+        badgeText: slot.badgeText,
       });
       this.noticeMessage.set(
         `Uploaded and published new photo for "${slot.pageLabel} — ${slot.sectionLabel}" to Firestore.`,
@@ -2832,6 +2963,11 @@ export class AdminPage {
         sectionLabel: slot.sectionLabel,
         imageUrl: presetUrl,
         imageAlt: presetAlt || slot.imageAlt,
+        kicker: slot.kicker,
+        title: slot.title,
+        subtitle: slot.subtitle,
+        ctaLabel: slot.ctaLabel,
+        badgeText: slot.badgeText,
       });
       this.noticeMessage.set(
         `Updated "${slot.pageLabel} — ${slot.sectionLabel}" image in Firestore.`,
@@ -2843,11 +2979,17 @@ export class AdminPage {
     }
   }
 
-  protected async saveSiteSlotAlt(
+  protected async saveSiteSlotContent(
     slot: ResolvedSiteSectionImage,
-    rawAlt: string,
+    fields: {
+      kicker: string;
+      title: string;
+      subtitle: string;
+      ctaLabel: string;
+      badgeText: string;
+      imageAlt: string;
+    },
   ): Promise<void> {
-    const trimmedAlt = rawAlt.trim() || slot.defaultAlt;
     this.savingSiteSlotId.set(slot.slotId);
     this.errorMessage.set(null);
     this.noticeMessage.set(null);
@@ -2858,13 +3000,18 @@ export class AdminPage {
         page: slot.page,
         sectionLabel: slot.sectionLabel,
         imageUrl: slot.imageUrl,
-        imageAlt: trimmedAlt,
+        imageAlt: fields.imageAlt.trim() || slot.defaultAlt,
+        kicker: fields.kicker.trim() || slot.defaultKicker,
+        title: fields.title.trim() || slot.defaultTitle,
+        subtitle: fields.subtitle.trim() || slot.defaultSubtitle,
+        ctaLabel: fields.ctaLabel.trim() || slot.defaultCtaLabel,
+        badgeText: fields.badgeText.trim() || slot.defaultBadgeText,
       });
       this.noticeMessage.set(
-        `Saved alt text for "${slot.pageLabel} — ${slot.sectionLabel}" in Firestore.`,
+        `Saved text and image settings for "${slot.pageLabel} — ${slot.sectionLabel}" to Firestore.`,
       );
     } catch {
-      this.errorMessage.set('Could not save image alt text to Firestore. Please try again.');
+      this.errorMessage.set('Could not save section text and image to Firestore. Please try again.');
     } finally {
       this.savingSiteSlotId.set(null);
     }
@@ -2878,10 +3025,10 @@ export class AdminPage {
     try {
       await this.firebase.resetSiteSectionImage(slot.slotId);
       this.noticeMessage.set(
-        `Reset "${slot.pageLabel} — ${slot.sectionLabel}" to its default photograph.`,
+        `Reset "${slot.pageLabel} — ${slot.sectionLabel}" to its default text and photograph.`,
       );
     } catch {
-      this.errorMessage.set('Could not reset section image in Firestore. Please try again.');
+      this.errorMessage.set('Could not reset section content in Firestore. Please try again.');
     } finally {
       this.savingSiteSlotId.set(null);
     }

@@ -245,24 +245,35 @@ test('supply update validation and ID generator support optional device-uploaded
   assert.match(id, /^[a-zA-Z0-9_-]+$/);
 });
 
-test('site section image slot helpers resolve all 19 page & section slots and apply Firestore overrides', () => {
-  assert.equal(SITE_IMAGE_SLOTS.length, 19);
+test('site section image & text slot helpers resolve all 22 page & section slots and apply Firestore overrides', () => {
+  assert.equal(SITE_IMAGE_SLOTS.length, 22);
   assert.equal(isValidSiteImageSlotId('home-hero'), true);
+  assert.equal(isValidSiteImageSlotId('home-pillars-strip'), true);
+  assert.equal(isValidSiteImageSlotId('home-products-intro'), true);
+  assert.equal(isValidSiteImageSlotId('home-cta-accent'), true);
   assert.equal(isValidSiteImageSlotId('brand-logo'), true);
   assert.equal(isValidSiteImageSlotId('unknown-slot'), false);
 
   const defaultResolved = resolveLiveSiteImages({});
-  assert.equal(Object.keys(defaultResolved).length, 19);
+  assert.equal(Object.keys(defaultResolved).length, 22);
   assert.equal(defaultResolved['home-hero'].isCustomized, false);
+  assert.equal(defaultResolved['home-hero'].kicker, 'Better');
 
   const customDataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
   const sanitized = sanitizeSiteSectionImageInput({
     slotId: 'home-hero',
     imageUrl: customDataUrl,
     imageAlt: 'Custom device hero photo of Kurunegala coconut husks',
+    kicker: 'Greener',
+    title: 'Premium Coconut Materials | for a | Future',
+    subtitle: 'Updated hero subtitle synced from Firestore.',
+    ctaLabel: 'Browse Catalog | Our Process',
+    badgeText: '100% Natural | Direct From Estates | Commercial Supply',
   });
   assert.equal(sanitized.page, 'home');
   assert.equal(sanitized.imageUrl, customDataUrl);
+  assert.equal(sanitized.kicker, 'Greener');
+  assert.equal(sanitized.title, 'Premium Coconut Materials | for a | Future');
 
   const overriddenResolved = resolveLiveSiteImages({
     'home-hero': {
@@ -272,9 +283,15 @@ test('site section image slot helpers resolve all 19 page & section slots and ap
   });
   assert.equal(overriddenResolved['home-hero'].isCustomized, true);
   assert.equal(overriddenResolved['home-hero'].imageUrl, customDataUrl);
+  assert.equal(overriddenResolved['home-hero'].kicker, 'Greener');
+  assert.equal(
+    overriddenResolved['home-hero'].subtitle,
+    'Updated hero subtitle synced from Firestore.',
+  );
   assert.equal(
     overriddenResolved['home-hero'].imageAlt,
     'Custom device hero photo of Kurunegala coconut husks',
   );
 });
+
 

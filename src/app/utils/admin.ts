@@ -56,6 +56,20 @@ export const MATERIAL_AVAILABILITY_NOTE_MAX = MATERIAL_AVAILABILITY_LIMITS.noteM
 const IMAGE_URL_REGEX =
   /^(\/assets\/[a-zA-Z0-9_\-/.]+|https:\/\/[^\s]+|data:image\/(jpeg|jpg|png|webp);base64,[a-zA-Z0-9+/=]+)$/;
 
+const LEGACY_ASSET_UPGRADE_MAP: Readonly<Record<string, string>> = {
+  '/assets/images/hero_coconut_husks_1796486806787.jpg': SITE_IMAGES.heroHusks,
+  '/assets/images/product_coir_fibre_1796486815558.jpg': SITE_IMAGES.coirFibre,
+  '/assets/images/product_husk_chips_1796486806805.jpg': SITE_IMAGES.huskChips,
+  '/assets/images/process_preparation_yard_1796486843303.jpg': SITE_IMAGES.preparationYard,
+  '/assets/images/process_coir_bales_supply_1796486830024.jpg': SITE_IMAGES.supplyBales,
+  '/assets/images/plantation_landscape_banner_1796486828764.jpg': SITE_IMAGES.plantationLandscape,
+};
+
+export function upgradeLegacyAssetUrl(url: string): string {
+  const trimmed = (url ?? '').trim();
+  return LEGACY_ASSET_UPGRADE_MAP[trimmed] ?? trimmed;
+}
+
 export interface PersistedInquiryRecord {
   id: string;
   reference: string;
@@ -150,12 +164,25 @@ export interface SupplyUpdateValidationResult {
   errors: SupplyUpdateValidationErrors;
 }
 
+export const SITE_SECTION_TEXT_LIMITS = {
+  kickerMax: 120,
+  titleMax: 240,
+  subtitleMax: 900,
+  ctaLabelMax: 120,
+  badgeTextMax: 400,
+} as const;
+
 export interface SiteSectionImageRecord {
   slotId: SiteImageSlotId;
   page: SiteImagePageId;
   sectionLabel: string;
   imageUrl: string;
   imageAlt: string;
+  kicker: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  badgeText: string;
   updatedAtIso: string | null;
 }
 
@@ -165,11 +192,21 @@ export interface SaveSiteSectionImageInput {
   sectionLabel?: string;
   imageUrl: string;
   imageAlt: string;
+  kicker?: string;
+  title?: string;
+  subtitle?: string;
+  ctaLabel?: string;
+  badgeText?: string;
 }
 
 export interface ResolvedSiteSectionImage extends SiteImageSlotDefinition {
   imageUrl: string;
   imageAlt: string;
+  kicker: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  badgeText: string;
   isCustomized: boolean;
   updatedAtIso: string | null;
 }
@@ -416,7 +453,7 @@ export function mergePublishedMaterialWithCatalog(
       publishedRecord.applications && publishedRecord.applications.length > 0
         ? publishedRecord.applications
         : base.applications,
-    image: publishedRecord.imageUrl || base.image,
+    image: upgradeLegacyAssetUrl(publishedRecord.imageUrl || base.image),
     imageAlt: publishedRecord.imageAlt || base.imageAlt,
     publishedRecord,
   };
@@ -440,7 +477,7 @@ export function convertFirestoreRecordToLiveMaterial(
       record.applications && record.applications.length > 0
         ? record.applications
         : ['Commercial agricultural and industrial applications'],
-    image: record.imageUrl || SITE_IMAGES.heroHusks,
+    image: upgradeLegacyAssetUrl(record.imageUrl || SITE_IMAGES.heroHusks),
     imageAlt: record.imageAlt || `${record.name} photograph`,
     imageObjectPosition: 'center center',
     publishedRecord: record.published ? record : null,
@@ -566,6 +603,25 @@ export function isValidSiteImageSlotId(value: string): value is SiteImageSlotId 
   return SITE_IMAGE_SLOTS.some((slot) => slot.slotId === value);
 }
 
+export function splitPipeParts(rawText: string, fallbacks: readonly string[]): string[] {
+  const parts = (rawText ?? '')
+    .split('|')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+  if (parts.length === 0) {
+    return [...fallbacks];
+  }
+  return fallbacks.map((fallback, idx) => parts[idx] ?? fallback);
+}
+
+export function splitPipeList(rawText: string, fallbacks: readonly string[]): string[] {
+  const parts = (rawText ?? '')
+    .split('|')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+  return parts.length > 0 ? parts : [...fallbacks];
+}
+
 export function sanitizeSiteSectionImageInput(
   input: SaveSiteSectionImageInput,
 ): Omit<SiteSectionImageRecord, 'updatedAtIso'> {
@@ -577,12 +633,35 @@ export function sanitizeSiteSectionImageInput(
   const validImg = isValidImagePayloadFormat(rawImg) ? rawImg : slotDef.defaultUrl;
   const rawAlt = (input.imageAlt ?? '').trim().slice(0, MATERIAL_AVAILABILITY_LIMITS.imageAltMax);
 
+  const kicker = (input.kicker ?? slotDef.defaultKicker)
+    .trim()
+    .slice(0, SITE_SECTION_TEXT_LIMITS.kickerMax);
+  const title = (input.title ?? slotDef.defaultTitle)
+    .trim()
+    .slice(0, SITE_SECTION_TEXT_LIMITS.titleMax);
+  const subtitle = (input.subtitle ?? slotDef.defaultSubtitle)
+    .trim()
+    .slice(0, SITE_SECTION_TEXT_LIMITS.subtitleMax);
+  const ctaLabel = (input.ctaLabel ?? slotDef.defaultCtaLabel)
+    .trim()
+    .slice(0, SITE_SECTION_TEXT_LIMITS.ctaLabelMax);
+  const badgeText = (input.badgeText ?? slotDef.defaultBadgeText)
+    .trim()
+    .slice(0, SITE_SECTION_TEXT_LIMITS.badgeTextMax);
+
   return {
     slotId: slotDef.slotId,
     page: slotDef.page,
-    sectionLabel: (input.sectionLabel ?? slotDef.sectionLabel).trim().slice(0, 140) || slotDef.sectionLabel,
+    sectionLabel:
+      (input.sectionLabel ?? slotDef.sectionLabel).trim().slice(0, 140) || slotDef.sectionLabel,
     imageUrl: validImg,
-    imageAlt: rawAlt.length >= MATERIAL_AVAILABILITY_LIMITS.imageAltMin ? rawAlt : slotDef.defaultAlt,
+    imageAlt:
+      rawAlt.length >= MATERIAL_AVAILABILITY_LIMITS.imageAltMin ? rawAlt : slotDef.defaultAlt,
+    kicker: kicker || slotDef.defaultKicker,
+    title: title || slotDef.defaultTitle,
+    subtitle: subtitle || slotDef.defaultSubtitle,
+    ctaLabel: ctaLabel || slotDef.defaultCtaLabel,
+    badgeText: badgeText || slotDef.defaultBadgeText,
   };
 }
 
@@ -595,8 +674,13 @@ export function resolveLiveSiteImages(
     if (saved && isValidImagePayloadFormat(saved.imageUrl)) {
       result[slot.slotId] = {
         ...slot,
-        imageUrl: saved.imageUrl,
+        imageUrl: upgradeLegacyAssetUrl(saved.imageUrl),
         imageAlt: saved.imageAlt || slot.defaultAlt,
+        kicker: saved.kicker || slot.defaultKicker,
+        title: saved.title || slot.defaultTitle,
+        subtitle: saved.subtitle || slot.defaultSubtitle,
+        ctaLabel: saved.ctaLabel || slot.defaultCtaLabel,
+        badgeText: saved.badgeText || slot.defaultBadgeText,
         isCustomized: true,
         updatedAtIso: saved.updatedAtIso,
       };
@@ -605,6 +689,11 @@ export function resolveLiveSiteImages(
         ...slot,
         imageUrl: slot.defaultUrl,
         imageAlt: slot.defaultAlt,
+        kicker: slot.defaultKicker,
+        title: slot.defaultTitle,
+        subtitle: slot.defaultSubtitle,
+        ctaLabel: slot.defaultCtaLabel,
+        badgeText: slot.defaultBadgeText,
         isCustomized: false,
         updatedAtIso: null,
       };
@@ -614,12 +703,12 @@ export function resolveLiveSiteImages(
 }
 
 /**
- * Compresses an image selected from the administrator's device into a Firestore-safe
- * JPEG data URL (`data:image/jpeg;base64,...`) strictly under 350,000 characters.
+ * Compresses an image selected from the administrator's device into a high-clarity,
+ * Firestore-safe JPEG data URL (`data:image/jpeg;base64,...`) strictly under 365,000 characters.
  */
 export async function compressImageFileToDataUrl(
   file: File,
-  maxDimension = 960,
+  maxDimension = 1600,
 ): Promise<string> {
   if (!file.type.startsWith('image/')) {
     throw new Error('Please choose a valid image file (JPEG, PNG, or WebP).');
@@ -639,8 +728,8 @@ export async function compressImageFileToDataUrl(
     img.src = rawDataUrl;
   });
 
-  let width = imgElement.naturalWidth || imgElement.width || 800;
-  let height = imgElement.naturalHeight || imgElement.height || 600;
+  let width = imgElement.naturalWidth || imgElement.width || 1280;
+  let height = imgElement.naturalHeight || imgElement.height || 960;
   if (width > maxDimension || height > maxDimension) {
     if (width >= height) {
       height = Math.max(1, Math.round((height * maxDimension) / width));
@@ -659,31 +748,35 @@ export async function compressImageFileToDataUrl(
     throw new Error('Browser canvas image processor is unavailable.');
   }
 
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, width, height);
   ctx.drawImage(imgElement, 0, 0, width, height);
 
-  const qualities = [0.78, 0.65, 0.52, 0.4];
+  const qualities = [0.9, 0.82, 0.74, 0.65, 0.55];
   for (const quality of qualities) {
     const dataUrl = canvas.toDataURL('image/jpeg', quality);
-    if (dataUrl.length <= 360000) {
+    if (dataUrl.length <= 365000) {
       return dataUrl;
     }
   }
 
-  // Fallback smaller resize if high-detail texture still exceeds 360k chars
+  // Fallback high-res resize if high-detail texture still exceeds 365k chars
   const compactCanvas = document.createElement('canvas');
-  compactCanvas.width = Math.max(1, Math.round(width * 0.68));
-  compactCanvas.height = Math.max(1, Math.round(height * 0.68));
+  compactCanvas.width = Math.max(1, Math.round(width * 0.8));
+  compactCanvas.height = Math.max(1, Math.round(height * 0.8));
   const compactCtx = compactCanvas.getContext('2d');
   if (!compactCtx) {
     throw new Error('Could not compress image within Firestore document limits.');
   }
+  compactCtx.imageSmoothingEnabled = true;
+  compactCtx.imageSmoothingQuality = 'high';
   compactCtx.fillStyle = '#FFFFFF';
   compactCtx.fillRect(0, 0, compactCanvas.width, compactCanvas.height);
   compactCtx.drawImage(canvas, 0, 0, compactCanvas.width, compactCanvas.height);
 
-  const compactUrl = compactCanvas.toDataURL('image/jpeg', 0.6);
+  const compactUrl = compactCanvas.toDataURL('image/jpeg', 0.74);
   if (compactUrl.length > MATERIAL_AVAILABILITY_LIMITS.imageUrlMax) {
     throw new Error('Selected image is too large for Firestore. Please choose a smaller photo.');
   }
@@ -821,7 +914,7 @@ export function buildAdminReplyWhatsAppUrl(record: PersistedInquiryRecord): stri
   ].join('\n\n');
 
   const buyerDigits = record.phone.replace(/\D/g, '');
-  const targetPhone = buyerDigits.length >= 7 ? buyerDigits : BUSINESS_INFO.phoneE164;
+  const targetPhone = buyerDigits.length >= 7 ? buyerDigits : BUSINESS_INFO.whatsappE164;
   return buildWhatsAppUrl(targetPhone, body);
 }
 
@@ -837,7 +930,8 @@ export function buildAdminReplyMailtoUrl(record: PersistedInquiryRecord): string
     '',
     'Best regards,',
     BUSINESS_INFO.brandName,
-    `Phone / WhatsApp: ${BUSINESS_INFO.phoneDisplay}`,
+    `Contact: ${BUSINESS_INFO.phoneDisplay}`,
+    `WhatsApp: ${BUSINESS_INFO.whatsappDisplay}`,
     `Email: ${BUSINESS_INFO.email}`,
   ].join('\n');
 

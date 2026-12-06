@@ -56,6 +56,7 @@ import {
   SupplyUpdateInput,
   SupplyUpdateRecord,
   SupplyUpdateScope,
+  upgradeLegacyAssetUrl,
 } from '../utils/admin';
 import {
   generateInquiryReference,
@@ -359,7 +360,7 @@ export class FirebaseClient {
       shortDescription: String(data['shortDescription'] ?? '').trim() || seed.shortDescription,
       fullDescription: String(data['fullDescription'] ?? '').trim() || seed.fullDescription,
       applications: rawApplications.length > 0 ? rawApplications : seed.applications,
-      imageUrl: String(data['imageUrl'] ?? '').trim() || seed.imageUrl,
+      imageUrl: upgradeLegacyAssetUrl(String(data['imageUrl'] ?? '').trim() || seed.imageUrl),
       imageAlt: String(data['imageAlt'] ?? '').trim() || seed.imageAlt,
       published: data['published'] === true,
       updatedAtIso,
@@ -383,7 +384,7 @@ export class FirebaseClient {
       title: String(data['title'] ?? ''),
       summary: String(data['summary'] ?? ''),
       materialSlug,
-      imageUrl: String(data['imageUrl'] ?? ''),
+      imageUrl: upgradeLegacyAssetUrl(String(data['imageUrl'] ?? '')),
       imageAlt: String(data['imageAlt'] ?? ''),
       published: data['published'] === true,
       createdAtIso,
@@ -404,8 +405,15 @@ export class FirebaseClient {
       slotId: id,
       page: slotDef.page,
       sectionLabel: String(data['sectionLabel'] ?? '').trim() || slotDef.sectionLabel,
-      imageUrl: String(data['imageUrl'] ?? '').trim() || slotDef.defaultUrl,
+      imageUrl: upgradeLegacyAssetUrl(
+        String(data['imageUrl'] ?? '').trim() || slotDef.defaultUrl,
+      ),
       imageAlt: String(data['imageAlt'] ?? '').trim() || slotDef.defaultAlt,
+      kicker: String(data['kicker'] ?? '').trim() || slotDef.defaultKicker,
+      title: String(data['title'] ?? '').trim() || slotDef.defaultTitle,
+      subtitle: String(data['subtitle'] ?? '').trim() || slotDef.defaultSubtitle,
+      ctaLabel: String(data['ctaLabel'] ?? '').trim() || slotDef.defaultCtaLabel,
+      badgeText: String(data['badgeText'] ?? '').trim() || slotDef.defaultBadgeText,
       updatedAtIso,
     };
   }
@@ -795,7 +803,7 @@ export class FirebaseClient {
     rawInput: SaveSiteSectionImageInput,
   ): Promise<SiteSectionImageRecord> {
     if (!this.db || !this.isAdmin()) {
-      throw new Error('Administrator access is required to update page section images.');
+      throw new Error('Administrator access is required to update page section content.');
     }
 
     const clean = sanitizeSiteSectionImageInput(rawInput);
@@ -807,6 +815,11 @@ export class FirebaseClient {
         sectionLabel: clean.sectionLabel,
         imageUrl: clean.imageUrl,
         imageAlt: clean.imageAlt,
+        kicker: clean.kicker,
+        title: clean.title,
+        subtitle: clean.subtitle,
+        ctaLabel: clean.ctaLabel,
+        badgeText: clean.badgeText,
         updatedAt: serverTimestamp(),
       });
     } catch (error) {

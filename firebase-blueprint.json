@@ -265,7 +265,7 @@
     },
     "SiteSectionImage": {
       "title": "SiteSectionImage",
-      "description": "Admin-managed image and alt text for a specific page section across the website, stored in Firestore and synced live to every page.",
+      "description": "Admin-managed section image, alt text, headline, kicker, description copy, CTA label, and badge text for every section across the website, stored in Firestore and synced live to every page.",
       "type": "object",
       "properties": {
         "slotId": {
@@ -273,12 +273,12 @@
           "minLength": 2,
           "maxLength": 80,
           "pattern": "^[a-z0-9\\-]+$",
-          "description": "Unique page-section image slot identifier matching the document ID."
+          "description": "Unique page-section slot identifier matching the document ID."
         },
         "page": {
           "type": "string",
           "enum": ["global", "home", "products", "about", "process", "contact"],
-          "description": "Target page where this section image is rendered."
+          "description": "Target page where this section content and image are rendered."
         },
         "sectionLabel": {
           "type": "string",
@@ -298,10 +298,40 @@
           "maxLength": 220,
           "description": "Accessible alt text for the section image."
         },
+        "kicker": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Section kicker label or italic accent word."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Section headline or primary title."
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 900,
+          "description": "Section body copy, description, or partner quote."
+        },
+        "ctaLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Section CTA button label."
+        },
+        "badgeText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400,
+          "description": "Section floating badge text, partner attribution, or pipe-separated highlights."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp of the latest image update."
+          "description": "Server timestamp of the latest section update."
         }
       },
       "required": [
@@ -310,6 +340,11 @@
         "sectionLabel",
         "imageUrl",
         "imageAlt",
+        "kicker",
+        "title",
+        "subtitle",
+        "ctaLabel",
+        "badgeText",
         "updatedAt"
       ]
     }

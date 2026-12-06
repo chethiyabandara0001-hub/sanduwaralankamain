@@ -2,165 +2,227 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
 } from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
-import {
-  SUSTAINABILITY_SEQUENCE,
-  WHY_CHOOSE_US,
-} from '../data/catalog';
-import {OrganicPhoto} from '../components/organic-photo';
+import {WHY_CHOOSE_US} from '../data/catalog';
 import {ContactCtaBanner} from '../components/contact-cta-banner';
-import {LineIcon} from '../components/line-icon';
 import {FirebaseClient} from '../services/firebase';
 import {GsapMotion} from '../services/gsap-motion';
+import {splitPipeParts} from '../utils/admin';
 
 @Component({
   selector: 'app-about-page',
-  imports: [RouterLink, MatIconModule, OrganicPhoto, ContactCtaBanner, LineIcon],
+  imports: [RouterLink, MatIconModule, ContactCtaBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Editorial Split Hero -->
     <section
       aria-labelledby="about-hero-heading"
-      class="hero-atmosphere w-full overflow-hidden py-16 lg:py-24"
+      class="w-full overflow-hidden bg-[#FAF9F5] py-14 lg:py-22"
     >
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
+        <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
           <div class="lg:col-span-6">
-            <div data-gsap="hero-item" class="flex items-center gap-3">
-              <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
-                About Sanduwara Lanka
+            <div data-gsap="hero-item" class="flex items-center gap-2.5">
+              <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
+              <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F]">
+                {{ siteImages()['about-hero'].kicker }}
               </span>
-              <span class="h-px w-12 bg-[#16864A]/45" aria-hidden="true"></span>
             </div>
 
             <h1
               id="about-hero-heading"
               data-gsap="hero-item"
-              class="mt-4 text-[clamp(2.15rem,3.8vw,3.4rem)] font-extrabold leading-[1.1] tracking-[-0.028em] text-[#102C3F]"
+              class="mt-4 font-[var(--font-display)] text-[clamp(2.2rem,3.9vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#1A241B]"
             >
-              Rooted in Sri Lanka’s
-              <span class="text-[#16864A]">Coconut-Growing Regions.</span>
+              {{ aboutHeroHeadlineParts()[0] }}
+              <span class="italic font-semibold text-[#1E5E2F]">{{ aboutHeroHeadlineParts()[1] }}</span>
+              {{ aboutHeroHeadlineParts()[2] }}
             </h1>
 
-            <p data-gsap="hero-item" class="mt-6 text-base leading-relaxed text-[#29526D] sm:text-[17px]">
-              Sanduwara Lanka is a Sri Lankan agricultural raw-material supplier focused on
-              collecting coconut husks from local coconut-growing areas, preparing them cleanly,
-              and supplying natural coconut husks, coir fibre, and husk chips to commercial buyers.
-            </p>
-
-            <p data-gsap="hero-item" class="mt-4 text-base leading-relaxed text-[#29526D]">
-              Rather than consumer food products, our entire operation is dedicated to dependable
-              raw-material sourcing and practical B2B supply for agricultural, horticultural, and
-              industrial customers.
+            <p data-gsap="hero-item" class="mt-5 text-[15px] leading-relaxed text-[#4A554B] sm:text-base">
+              {{ siteImages()['about-hero'].subtitle }}
             </p>
 
             <div data-gsap="hero-item" class="mt-8 flex flex-wrap items-center gap-4">
               <a
-                routerLink="/products"
-                class="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#16864A] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#116D3B] whitespace-nowrap"
+                routerLink="/contact"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1E5E2F] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#154922] whitespace-nowrap"
               >
-                <span>Explore Our Materials</span>
-                <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+                <span>{{ siteImages()['about-hero'].ctaLabel }}</span>
+                <mat-icon class="!h-[16px] !w-[16px] !text-[16px] !leading-[16px]" aria-hidden="true">
+                  arrow_forward
+                </mat-icon>
               </a>
               <a
-                routerLink="/contact"
-                class="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#102C3F]/25 bg-white/85 px-6 py-2.5 text-sm font-semibold text-[#102C3F] transition-colors hover:border-[#16864A] hover:text-[#16864A] whitespace-nowrap"
+                routerLink="/products"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#1E5E2F]/45 bg-white px-6 py-2.5 text-xs font-bold text-[#1A241B] transition-colors hover:bg-[#1E5E2F] hover:text-white whitespace-nowrap"
               >
-                <span>Contact Our Team</span>
+                <span>Explore Our Products</span>
               </a>
             </div>
           </div>
 
-          <div data-gsap="hero-media" class="lg:col-span-6">
-            <app-organic-photo
-              [src]="siteImages()['about-hero'].imageUrl"
-              [alt]="siteImages()['about-hero'].imageAlt"
-              containerClass="organic-shape-husks aspect-[16/11] w-full"
-              imageClass="hover:scale-[1.02]"
-              [eager]="true"
-            />
+          <div data-gsap="hero-media" class="relative pb-5 lg:col-span-6">
+            <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
+              <img
+                [src]="siteImages()['about-hero'].imageUrl"
+                [alt]="siteImages()['about-hero'].imageAlt"
+                referrerpolicy="no-referrer"
+                fetchpriority="high"
+                class="aspect-[16/11] w-full object-cover object-center"
+              />
+            </div>
+
+            <div
+              data-gsap="badge"
+              class="absolute right-4 -bottom-1 flex items-center gap-3.5 rounded-2xl border border-[#1A241B]/8 bg-white px-5 py-3.5 shadow-md sm:right-6"
+            >
+              <span
+                class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F1F4EC] text-[#1E5E2F]"
+              >
+                <mat-icon class="!h-[20px] !w-[20px] !text-[20px] !leading-[20px]" aria-hidden="true">
+                  eco
+                </mat-icon>
+              </span>
+              <div>
+                <p class="font-[var(--font-display)] text-lg font-bold leading-none text-[#1A241B]">
+                  {{ aboutHeroBadgeParts()[0] }}
+                </p>
+                <p class="mt-1 text-xs font-semibold text-[#4A554B]">
+                  {{ aboutHeroBadgeParts()[1] }}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- What Guides Our Supply (Full-Width Pale Sky-Blue Open Columns) -->
-    <section aria-labelledby="pillars-heading" class="sky-band-gradient w-full py-20 lg:py-28">
+    <!-- What Guides Our Supply (Rounded Sage-Cream Feature Container) -->
+    <section aria-labelledby="pillars-heading" class="w-full bg-[#FAF9F5] py-14 lg:py-20">
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="max-w-2xl">
-          <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
-            How We Work
-          </span>
-          <h2
-            id="pillars-heading"
-            class="mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102C3F] sm:text-4xl"
-          >
-            Built on Direct Sourcing and Straightforward Communication.
-          </h2>
-          <p class="mt-4 text-base leading-relaxed text-[#29526D]">
-            Commercial buyers rely on honest timelines, consistent natural materials, and direct
-            contact with their supplier. Every part of our model is structured around clarity.
-          </p>
-        </div>
-
-        <div
-          data-gsap="stagger-group"
-          class="mt-14 grid grid-cols-1 gap-10 border-t border-[#102C3F]/10 pt-12 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#102C3F]/10"
-        >
-          @for (item of pillars; track item.id) {
-            <div data-gsap="stagger-item" class="lg:px-8 first:lg:pl-0 last:lg:pr-0">
-              <app-line-icon [name]="item.id" [size]="34" />
-              <h3 class="mt-4 text-lg font-bold text-[#102C3F]">{{ item.title }}</h3>
-              <p class="mt-2.5 text-[15px] leading-relaxed text-[#29526D]">
-                {{ item.description }}
-              </p>
+        <div class="rounded-3xl bg-[#F1F4EC] p-8 sm:p-10 lg:p-14">
+          <div data-gsap="reveal" class="max-w-2xl">
+            <div class="flex items-center gap-2.5">
+              <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
+              <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F]">
+                How We Work
+              </span>
             </div>
-          }
+            <h2
+              id="pillars-heading"
+              class="mt-3 font-[var(--font-display)] text-3xl font-bold tracking-[-0.02em] text-[#1A241B] sm:text-4xl"
+            >
+              Built on Direct Sourcing and Straightforward Communication
+            </h2>
+            <p class="mt-4 text-sm leading-relaxed text-[#4A554B] sm:text-[15px]">
+              Commercial buyers rely on honest timelines, consistent natural materials, and direct
+              contact with their supplier. Every part of our model is structured around clarity.
+            </p>
+          </div>
+
+          <div
+            data-gsap="stagger-group"
+            class="mt-12 grid grid-cols-1 gap-8 border-t border-[#1A241B]/10 pt-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#1A241B]/10"
+          >
+            @for (item of pillars; track item.id) {
+              <div data-gsap="stagger-item" class="lg:px-6 first:lg:pl-0 last:lg:pr-0">
+                <span
+                  class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#E1EAD8] text-[#1E5E2F]"
+                >
+                  <mat-icon class="!h-[20px] !w-[20px] !text-[20px] !leading-[20px]" aria-hidden="true">
+                    verified
+                  </mat-icon>
+                </span>
+                <h3 class="mt-4 font-[var(--font-display)] text-lg font-bold text-[#1A241B]">
+                  {{ item.title }}
+                </h3>
+                <p class="mt-2 text-xs leading-relaxed text-[#4A554B] sm:text-sm">
+                  {{ item.description }}
+                </p>
+              </div>
+            }
+          </div>
         </div>
       </div>
     </section>
 
     <!-- Resource Utilization Editorial Band -->
-    <section aria-labelledby="about-sustainability-heading" class="w-full bg-white py-20 lg:py-28">
+    <section aria-labelledby="about-sustainability-heading" class="w-full bg-[#FAF9F5] py-14 lg:py-22">
       <div class="mx-auto max-w-7xl px-6 lg:px-10">
-        <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
-          <div data-gsap="photo" class="lg:col-span-5">
-            <app-organic-photo
-              [src]="siteImages()['about-resource-feature'].imageUrl"
-              [alt]="siteImages()['about-resource-feature'].imageAlt"
-              containerClass="organic-shape-fibre aspect-[4/3] w-full"
-            />
+        <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
+          <div data-gsap="photo" class="relative pb-5 lg:col-span-5">
+            <div class="overflow-hidden rounded-3xl bg-[#E5ECE0] shadow-sm">
+              <img
+                [src]="siteImages()['about-resource-feature'].imageUrl"
+                [alt]="siteImages()['about-resource-feature'].imageAlt"
+                referrerpolicy="no-referrer"
+                class="aspect-[4/3] w-full object-cover object-center"
+              />
+            </div>
+
+            <div
+              data-gsap="badge"
+              class="absolute right-4 -bottom-1 flex items-center gap-3 rounded-2xl border border-[#1A241B]/8 bg-white px-4 py-3 shadow-md sm:right-6"
+            >
+              <span
+                class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F1F4EC] text-[#1E5E2F]"
+              >
+                <mat-icon class="!h-[18px] !w-[18px] !text-[18px]" aria-hidden="true">
+                  recycling
+                </mat-icon>
+              </span>
+              <div>
+                <p class="font-[var(--font-display)] text-sm font-bold text-[#1A241B]">
+                  {{ resourceBadgeParts()[0] }}
+                </p>
+                <p class="text-[11px] font-semibold text-[#1E5E2F]">
+                  {{ resourceBadgeParts()[1] }}
+                </p>
+              </div>
+            </div>
           </div>
 
           <div data-gsap="reveal" class="lg:col-span-7">
-            <span class="text-xs font-bold tracking-[0.14em] text-[#16864A] uppercase">
-              Natural Resource Value
-            </span>
+            <div class="flex items-center gap-2.5">
+              <span class="h-[2px] w-6 bg-[#1E5E2F]" aria-hidden="true"></span>
+              <span class="text-xs font-bold tracking-[0.04em] text-[#1E5E2F]">
+                {{ siteImages()['about-resource-feature'].kicker }}
+              </span>
+            </div>
             <h2
               id="about-sustainability-heading"
-              class="mt-3 text-3xl font-extrabold tracking-[-0.025em] text-[#102C3F] sm:text-4xl"
+              class="mt-3 font-[var(--font-display)] text-3xl font-bold tracking-[-0.02em] text-[#1A241B] sm:text-4xl"
             >
-              Making More of Nature’s Resources.
+              {{ siteImages()['about-resource-feature'].title }}
             </h2>
-            <p class="mt-4 text-base leading-relaxed text-[#29526D] sm:text-[17px]">
-              Coconut husks and coir are valuable natural materials. Through responsible collection
-              and appropriate processing, these resources can support agricultural, horticultural,
-              and industrial applications across Sri Lanka and commercial supply networks.
+            <p class="mt-4 text-[15px] leading-relaxed text-[#4A554B] sm:text-base">
+              {{ siteImages()['about-resource-feature'].subtitle }}
             </p>
 
-            <div class="mt-10 grid grid-cols-1 gap-6 border-t border-[#102C3F]/10 pt-8 sm:grid-cols-3">
-              @for (stage of sequence; track stage.step) {
-                <div>
-                  <span class="font-[var(--font-display)] text-sm font-bold text-[#16864A] tabular-nums">
+            <div
+              data-gsap="stagger-group"
+              class="mt-9 grid grid-cols-1 gap-6 border-t border-[#1A241B]/10 pt-8 sm:grid-cols-3"
+            >
+              @for (stage of liveSequence(); track stage.step) {
+                <div
+                  data-gsap="stagger-item"
+                  data-gsap-hover="true"
+                  class="rounded-2xl bg-[#F1F4EC] p-5"
+                >
+                  <span class="font-[var(--font-display)] text-sm font-bold text-[#1E5E2F] tabular-nums">
                     {{ stage.step }}
                   </span>
-                  <h3 class="mt-1.5 text-base font-bold text-[#102C3F]">{{ stage.label }}</h3>
-                  <p class="mt-1.5 text-sm leading-relaxed text-[#29526D]">{{ stage.caption }}</p>
+                  <h3 class="mt-1.5 font-[var(--font-display)] text-base font-bold text-[#1A241B]">
+                    {{ stage.label }}
+                  </h3>
+                  <p class="mt-1.5 text-xs leading-relaxed text-[#4A554B]">{{ stage.caption }}</p>
                 </div>
               }
             </div>
@@ -172,6 +234,10 @@ import {GsapMotion} from '../services/gsap-motion';
     <app-contact-cta-banner
       [backgroundImage]="siteImages()['about-cta-banner'].imageUrl"
       [backgroundAlt]="siteImages()['about-cta-banner'].imageAlt"
+      [title]="siteImages()['about-cta-banner'].title"
+      [kicker]="siteImages()['about-cta-banner'].kicker"
+      [subtitle]="siteImages()['about-cta-banner'].subtitle"
+      [ctaLabel]="siteImages()['about-cta-banner'].ctaLabel"
     />
   `,
 })
@@ -183,7 +249,49 @@ export class AboutPage {
 
   protected readonly siteImages = this.firebase.liveSiteImages;
   protected readonly pillars = WHY_CHOOSE_US;
-  protected readonly sequence = SUSTAINABILITY_SEQUENCE;
+
+  protected readonly aboutHeroHeadlineParts = computed(() =>
+    splitPipeParts(this.siteImages()['about-hero'].title, [
+      'Rooted in Sri Lanka’s',
+      'Natural',
+      'Coconut Heritage',
+    ]),
+  );
+
+  protected readonly aboutHeroBadgeParts = computed(() =>
+    splitPipeParts(this.siteImages()['about-hero'].badgeText, [
+      '100%',
+      'Natural Raw Materials',
+    ]),
+  );
+
+  protected readonly resourceBadgeParts = computed(() =>
+    splitPipeParts(this.siteImages()['about-resource-feature'].badgeText, [
+      'Zero-Waste',
+      'Full Husk Utilization',
+    ]),
+  );
+
+  protected readonly liveSequence = computed(() => {
+    const imgs = this.siteImages();
+    return [
+      {
+        step: '01',
+        label: imgs['home-sustainability-step-01'].ctaLabel || 'Coconut Husk',
+        caption: imgs['home-sustainability-step-01'].subtitle,
+      },
+      {
+        step: '02',
+        label: imgs['home-sustainability-step-02'].title,
+        caption: imgs['home-sustainability-step-02'].subtitle,
+      },
+      {
+        step: '03',
+        label: imgs['home-sustainability-step-03'].title,
+        caption: imgs['home-sustainability-step-03'].subtitle,
+      },
+    ];
+  });
 
   constructor() {
     afterNextRender(() => {
